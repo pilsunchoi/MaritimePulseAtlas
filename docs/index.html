@@ -1,0 +1,1403 @@
+<meta charset="utf-8">
+<title>Maritime Pulse Atlas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#0E1116; --panel:#161B23; --panel2:#1C222C; --ink:#E6E9EF; --ink2:#B4BCC9; --muted:#8F98A8; --line:#262D38; --line2:#343C49;
+  --accent:#5AB4FF; --accent-ink:#0E1116; --warm:#F2B84B; --down:#E0715F; --up:#5AB4FF;
+  --band:rgba(143,152,168,.16); --band-mean:#6B7382;
+  --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
+  --sans:"Instrument Sans","Segoe UI","Malgun Gothic",Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono",Consolas,"Courier New",monospace;
+  --fs-0:12px; --fs-1:13.5px; --fs-2:15px;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:var(--fs-2);line-height:1.45;padding-inline:16px;padding-block:14px}
+a{color:var(--accent)}
+.page{display:flex;flex-direction:column;gap:12px;min-height:calc(100vh - 28px)}
+.topbar{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px}
+.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font-family:var(--serif);font-weight:400;font-size:30px;letter-spacing:-0.01em;margin:0;text-wrap:balance}
+h1 .yrs{color:var(--accent)}
+.eyebrow{font-size:var(--fs-0);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tabs{display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px;flex-wrap:wrap}
+.tab{background:transparent;border:0;color:var(--ink2);font:inherit;font-weight:500;padding:6px 14px;border-radius:4px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--panel2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.tab:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.view{display:none}
+.view.on{display:contents}
+.app{display:grid;grid-template-columns:268px minmax(0,1fr) 330px;gap:12px;flex:1;min-height:0}
+.rail,.detail{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto;display:flex;flex-direction:column;gap:14px;min-height:0;max-height:calc(100vh - 110px)}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+label,.lbl{font-size:var(--fs-0);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+select{width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--line2);border-radius:5px;padding:7px 9px;font:inherit}
+.seg{display:flex;gap:2px;background:var(--panel2);border:1px solid var(--line2);border-radius:5px;padding:2px}
+.seg button{flex:1;background:transparent;border:0;color:var(--ink2);font:inherit;font-size:var(--fs-1);padding:5px 0;border-radius:3px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:500}
+.note{font-size:var(--fs-1);color:var(--ink2);margin:0}
+.note.m{color:var(--muted)}
+.stage{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:560px;overflow:hidden;display:flex;flex-direction:column}
+.kpis{display:flex;gap:22px;flex-wrap:wrap;padding:12px 16px 10px;border-bottom:1px solid var(--line)}
+.kpis .t{font-family:var(--serif);font-size:24px;line-height:1.1;margin-right:auto;min-width:200px}
+.kpis .t small{display:block;font-family:var(--sans);font-size:var(--fs-0);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.kpi .k{font-size:var(--fs-0);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.kpi .v{font-family:var(--mono);font-size:18px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.kpi .v small{font-size:var(--fs-1);color:var(--ink2);font-family:var(--sans)}
+.dn{color:var(--down)!important} .upc{color:var(--up)!important}
+.legend-inline{display:flex;gap:14px;flex-wrap:wrap;padding:8px 16px 0;font-size:var(--fs-0);color:var(--ink2)}
+.legend-inline .sw{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.legend-inline .sw.band{height:10px;background:var(--band);border:1px dashed var(--band-mean)}
+.chartbox{position:relative;flex:1;min-height:420px}
+.chartbox svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tip{position:absolute;pointer-events:none;background:var(--panel2);border:1px solid var(--line2);border-radius:5px;padding:7px 9px;font-size:var(--fs-1);color:var(--ink);white-space:nowrap;display:none;z-index:5}
+.tip b{font-weight:600}
+.tip .m{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--ink2)}
+.loading{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:var(--muted);background:rgba(14,17,22,.6);z-index:6}
+.loading.on{display:flex}
+.axis text{fill:var(--muted);font-family:var(--mono);font-size:11px}
+.axis path,.axis line{stroke:var(--line2)}
+.grid line{stroke:var(--line);stroke-dasharray:2 3}
+.grid path{display:none}
+.ev line{stroke:var(--warm);stroke-opacity:.7;stroke-dasharray:3 3}
+.ev rect{fill:var(--warm);fill-opacity:.08}
+.ev text{fill:var(--warm);font-size:11px;font-family:var(--sans);paint-order:stroke;stroke:var(--panel);stroke-width:3px}
+.ylab{fill:var(--muted);font-size:11px;font-family:var(--sans)}
+.detail h2{font-family:var(--serif);font-weight:400;font-size:24px;margin:0;line-height:1.1}
+.detail .sub{color:var(--muted);font-size:var(--fs-0);letter-spacing:.06em;text-transform:uppercase}
+.kv{display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:var(--fs-1)}
+.kv .k{color:var(--ink2)}
+.kv .v{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.list{display:flex;flex-direction:column}
+.list .it{display:grid;grid-template-columns:minmax(0,1fr) 84px 58px;align-items:center;gap:8px;font-size:var(--fs-1);padding:4px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:4px;background:transparent;border-left:0;border-right:0;border-top:0;color:inherit;font-family:inherit;text-align:left;width:100%}
+.list .it:hover{background:var(--panel2)}
+.list .it[aria-current="true"]{background:var(--panel2);box-shadow:inset 2px 0 0 var(--accent)}
+.list .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .s{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.list svg{width:84px;height:22px;display:block}
+.evlist{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-1);color:var(--ink2)}
+.evlist .d{font-family:var(--mono);color:var(--warm);margin-right:6px}
+/* 스토리·정보 */
+.doc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px 24px;width:100%;max-width:1080px;margin-inline:auto}
+.doc .col{max-width:76ch}
+.doc h2{font-family:var(--serif);font-weight:400;font-size:30px;margin:0 0 6px;line-height:1.15}
+.doc h3{font-family:var(--serif);font-weight:400;font-size:22px;margin:22px 0 6px}
+.doc p,.doc li{color:var(--ink2);font-size:var(--fs-2);line-height:1.7}
+.doc p b,.doc li b{color:var(--ink);font-weight:600}
+.doc ul{padding-left:20px}
+.doc .lead{font-size:16px;color:var(--ink2);max-width:76ch}
+.doc code{font-family:var(--mono);font-size:var(--fs-1);color:var(--ink2)}
+.doc .wrap{overflow-x:auto;margin:8px 0}
+.doc table{border-collapse:collapse;font-size:var(--fs-1)}
+.doc th,.doc td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.doc th{color:var(--muted);font-weight:500;font-size:var(--fs-0);letter-spacing:.05em;text-transform:uppercase}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0 6px}
+.big .c{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--panel2)}
+.big .k{font-size:var(--fs-0);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.big .v{font-family:var(--serif);font-size:34px;line-height:1.1;color:var(--ink)}
+.big .s{font-size:var(--fs-1);color:var(--ink2)}
+.fig{position:relative;height:320px;margin:10px 0 4px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.figcap{font-size:var(--fs-1);color:var(--muted);margin:4px 0 18px}
+.sm{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:10px 0 4px}
+.sm .cell{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px 4px}
+.sm .cell .h{display:flex;justify-content:space-between;font-size:var(--fs-1);color:var(--ink)}
+.sm .cell .h span{font-family:var(--mono);color:var(--muted)}
+.sm .cell .fig{height:150px;border:0;margin:0;background:transparent}
+.caveat{border-left:2px solid var(--line2);padding-left:12px;color:var(--muted)!important;font-size:var(--fs-1)!important}
+/* 정보(연구) 탭 — 소개 카드. 본문은 GitHub의 Markdown 문서에 있다 */
+.research{display:flex;flex-direction:column;gap:14px;width:100%;max-width:1080px;margin-inline:auto}
+.research-head{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px 24px}
+.research-head .h2{font-family:var(--serif);font-weight:400;font-size:30px;margin:0 0 6px}
+.research-head .lead{color:var(--ink2);font-size:var(--fs-2);margin:0 0 8px;max-width:78ch;line-height:1.65}
+.research-head .note{color:var(--muted);font-size:var(--fs-1);margin:0;max-width:78ch;border-left:2px solid var(--line2);padding-left:12px;line-height:1.6}
+.status{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.status div{display:flex;flex-direction:column;gap:2px}
+.status .k{font-size:var(--fs-0);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.status .v{font-family:var(--mono);font-size:var(--fs-1);font-variant-numeric:tabular-nums;color:var(--ink2)}
+.mono-card{display:grid;grid-template-columns:64px minmax(0,1fr);gap:18px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:22px 24px}
+.mono-num{font-family:var(--serif);font-size:46px;line-height:1;color:var(--accent)}
+.mono-body>:first-child{margin-top:0}
+.mono-chlabel{font-size:var(--fs-0);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:2px 0 4px}
+.mono-chtitle{font-family:var(--serif);font-weight:400;font-size:26px;line-height:1.2;margin:0 0 6px;color:var(--ink);text-wrap:balance}
+.mono-chsub{color:var(--muted);margin:0 0 14px;font-size:var(--fs-1);max-width:80ch;line-height:1.6}
+.mono-desc{margin:0 0 12px;color:var(--ink2);line-height:1.7;font-size:var(--fs-2);max-width:80ch}
+.mono-desc b{color:var(--ink);font-weight:600}
+.mono-bullets{padding-left:20px;margin:0 0 16px;max-width:80ch}
+.mono-bullets li{margin:6px 0;color:var(--ink2);line-height:1.6;font-size:var(--fs-2)}
+.mono-bullets li::marker{color:var(--accent)}
+.mono-bullets b{color:var(--ink);font-weight:600}
+.mono-links{display:flex;flex-wrap:wrap;gap:10px 22px;border-top:1px solid var(--line);padding-top:14px}
+.mono-links a{color:var(--accent);font-weight:600;font-size:var(--fs-1);text-decoration:none}
+.mono-links a::after{content:" ↗"}
+.mono-links a:hover{text-decoration:underline}
+@media (max-width:640px){
+  .mono-card{grid-template-columns:1fr;padding:16px;gap:4px}
+  .mono-num{font-size:34px}
+  .mono-chtitle{font-size:22px}
+  .research-head{padding:16px}
+}
+/* 세계 지도·국가 비교 */
+.yr{font-family:var(--serif);font-size:22px;line-height:1.1}
+.playrow{display:flex;align-items:center;gap:8px}
+.play{background:var(--panel2);border:1px solid var(--line2);color:var(--ink);border-radius:5px;height:36px;min-width:44px;padding:2px 8px;cursor:pointer;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;flex:none}
+.play small{font-size:9px;letter-spacing:.1em;color:var(--muted)}
+input[type="range"]{width:100%;accent-color:var(--accent);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips button{background:var(--panel2);border:1px solid var(--line2);color:var(--ink2);border-radius:12px;padding:3px 10px;font:inherit;font-size:var(--fs-0);cursor:pointer}
+.chips button:hover{color:var(--ink);border-color:var(--muted)}
+.ramp3{height:8px;border-radius:4px;background:linear-gradient(90deg,#E0715F,#6B7382,#5AB4FF)}
+.rampl{display:flex;justify-content:space-between;font-size:var(--fs-0);color:var(--muted);font-family:var(--mono)}
+#wm-box canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#wm-box canvas:active{cursor:grabbing}
+.wm-hint{position:absolute;right:12px;bottom:10px;font-size:var(--fs-0);color:var(--muted);pointer-events:none}
+.subhead{padding:10px 16px 0;font-size:var(--fs-0);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-top:1px solid var(--line)}
+.chartbox.small{flex:none;min-height:0;height:210px}
+.list.two .it{grid-template-columns:minmax(0,1fr) 58px}
+.list .n .m{color:var(--muted);font-size:var(--fs-0);margin-left:4px}
+.detail .fig.mini{height:120px;margin:8px 0 0;border:0;background:transparent}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:var(--fs-1);cursor:pointer;padding:6px 0 0;text-align:left}
+label.chk{display:flex;gap:6px;align-items:center;font-size:var(--fs-1);color:var(--ink2);text-transform:none;letter-spacing:0;cursor:pointer}
+.evlist .evbtn{background:none;border:0;padding:0;text-align:left;color:var(--ink2);font:inherit;font-size:var(--fs-1);cursor:pointer}
+.evlist .evbtn:hover{color:var(--ink)}
+/* 오른쪽 패널: 지구본은 위에 고정, 그 아래만 스크롤 */
+.detail{overflow:hidden}
+.detail-scroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--line);margin-inline:-14px;padding:12px 14px 0}
+/* 지구본 */
+.globe-box{flex:none;display:flex;flex-direction:column;gap:6px;align-items:center}
+.globe{position:relative;width:100%;max-width:300px;aspect-ratio:1/1}
+.globe canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.globe-cap{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;max-width:300px;font-size:var(--fs-0);color:var(--muted)}
+.globe-cap b{color:var(--ink);font-weight:500;font-size:var(--fs-1);white-space:nowrap}
+.globe-cap span{font-family:var(--mono);text-align:right}
+@media (max-width:1180px){ .app{grid-template-columns:250px minmax(0,1fr)} .detail{grid-column:1/-1;max-height:none} }
+@media (max-width:820px){
+  .app{grid-template-columns:1fr}
+  .rail{max-height:none}
+  .stage{min-height:0}
+  .chartbox{min-height:340px}
+  h1{font-size:26px}
+  .doc{padding:16px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="page">
+  <div class="topbar">
+    <div class="brand">
+      <h1>Maritime Pulse Atlas <span class="yrs" id="yrs">2019–</span></h1>
+      <span class="eyebrow">해협·운하와 한국 항만의 일별 해상 물동량 · IMF PortWatch (AIS)</span>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-view="wm">세계 지도</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="cp">해협·운하</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="ct">국가 비교</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="kr">한국 항만</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="story">호르무즈 × 한국</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="about">정보</button>
+    </div>
+  </div>
+
+  <!-- ===================== 해협·운하 ===================== -->
+  <!-- ===================== 세계 지도 ===================== -->
+  <div class="view on" id="view-wm">
+    <div class="app">
+      <aside class="rail">
+        <div class="field"><span class="lbl">지표</span>
+          <div class="seg" data-key="metric" data-scope="wm">
+            <button data-v="pc" aria-pressed="true">입항 척수</button><button data-v="vol" aria-pressed="false">물동량(톤)</button>
+          </div></div>
+        <div class="field"><label for="wm-week">4주 창의 마지막 날</label>
+          <span class="yr" id="wm-date"></span>
+          <div class="playrow"><button class="play" id="wm-play" aria-label="재생"><small>PLAY</small><span id="wm-playicon">▶</span></button><input type="range" id="wm-week" min="0" max="0" step="1" value="0"></div>
+        </div>
+        <div class="field"><span class="lbl">재생 속도</span>
+          <div class="seg" data-key="speed" data-scope="wm">
+            <button data-v="4" aria-pressed="false">느리게</button><button data-v="10" aria-pressed="true">보통</button><button data-v="24" aria-pressed="false">빠르게</button>
+          </div></div>
+        <div class="field"><span class="lbl">지역으로 이동</span><div class="chips" id="wm-regions"></div></div>
+        <div class="field"><span class="lbl">색: 4주 창 평년 대비</span>
+          <div class="ramp3"></div><div class="rampl"><span>−50%</span><span>0</span><span>+50%</span></div>
+          <p class="note m">점 크기는 최근 52주 평균 규모. 회색 작은 점은 규모가 작아(4주 입항 8척·물동량 4만 톤 미만) 계산하지 않은 항만이다.</p></div>
+        <div class="field"><span class="lbl">사건 (누르면 그 무렵으로)</span><div class="evlist" id="wm-ev"></div></div>
+      </aside>
+      <main class="stage">
+        <div class="kpis" id="wm-kpis"></div>
+        <div class="chartbox" id="wm-box"><canvas id="wm-canvas" role="img" aria-label="세계 항만의 평년 대비 변화 지도"></canvas><div class="tip"></div><div class="loading">불러오는 중…</div><div class="wm-hint">휠·끌기로 확대·이동 · 점을 누르면 상세</div></div>
+      </main>
+      <aside class="detail">
+        <div id="wm-info"></div>
+        <div class="detail-scroll">
+          <div><div class="sub">이 4주, 규모 상위 25% 항만 가운데</div><h2>평년보다 크게 줄어든 곳</h2></div>
+          <div class="list two" id="wm-down"></div>
+          <div><h2>크게 늘어난 곳</h2></div>
+          <div class="list two" id="wm-up"></div>
+          <p class="note m">평년이 작은 항만은 비율이 크게 튄다. 예컨대 여수는 2019년 주당 0.7척에서 최근 18척으로 늘어 계속 상한(+200%↑)에 걸린다. 점을 눌러 추이를 함께 보는 편이 좋다.</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="view" id="view-cp">
+    <div class="app">
+      <aside class="rail">
+        <div class="field"><label for="cp-sel">해협·운하</label><select id="cp-sel"></select></div>
+        <div class="field"><span class="lbl">지표</span>
+          <div class="seg" data-key="metric" data-scope="cp">
+            <button data-v="n" aria-pressed="true">통과 척수</button><button data-v="cap" aria-pressed="false">통과량(톤)</button>
+          </div></div>
+        <div class="field"><label for="cp-type">선종</label>
+          <select id="cp-type"></select></div>
+        <div class="field"><span class="lbl">보기</span>
+          <div class="seg" data-key="view" data-scope="cp">
+            <button data-v="trend" aria-pressed="true">추이</button><button data-v="season" aria-pressed="false">연도 겹쳐 보기</button>
+          </div></div>
+        <div class="field"><span class="lbl">기간 (추이)</span>
+          <div class="seg" data-key="range" data-scope="cp">
+            <button data-v="all" aria-pressed="false">전체</button><button data-v="3y" aria-pressed="true">3년</button><button data-v="1y" aria-pressed="false">1년</button><button data-v="6m" aria-pressed="false">6개월</button>
+          </div></div>
+        <div class="field"><span class="lbl">이동평균</span>
+          <div class="seg" data-key="ma" data-scope="cp">
+            <button data-v="1" aria-pressed="false">1일</button><button data-v="7" aria-pressed="true">7일</button><button data-v="28" aria-pressed="false">28일</button>
+          </div></div>
+        <div class="field"><span class="lbl">사건</span><div class="evlist" id="cp-ev"></div></div>
+        <p class="note m">회색 띠는 평년 범위: 기준연도(<span class="by"></span>) 같은 날짜의 이동평균 최솟값~최댓값, 점선은 그 평균. 선에 올리면 날짜별 값과 평년 대비가 나온다.</p>
+      </aside>
+      <main class="stage">
+        <div class="kpis" id="cp-kpis"></div>
+        <div class="legend-inline" id="cp-legend"></div>
+        <div class="chartbox" id="cp-box"><svg id="cp-svg" role="img" aria-label="해협 통과 추이"></svg><div class="tip"></div><div class="loading">불러오는 중…</div></div>
+      </main>
+      <aside class="detail">
+        <div class="globe-box">
+          <div class="globe" id="cp-globe"><canvas role="img" aria-label="선택한 해협·운하의 위치를 보여 주는 지구본. 점을 누르면 그 해협을 고른다"></canvas></div>
+          <div class="globe-cap" id="cp-globe-cap"></div>
+        </div>
+        <div class="detail-scroll">
+          <div><div class="sub">28곳 한눈에</div><h2>최근 4주, 평년 대비</h2></div>
+          <p class="note m" id="cp-list-note"></p>
+          <div class="list" id="cp-list"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ===================== 국가 비교 ===================== -->
+  <div class="view" id="view-ct">
+    <div class="app">
+      <aside class="rail">
+        <div class="field"><label for="ct-sel">나라·권역</label><select id="ct-sel"></select></div>
+        <div class="field"><span class="lbl">지표</span>
+          <div class="seg" data-key="metric" data-scope="ct">
+            <button data-v="pc" aria-pressed="true">입항</button><button data-v="im" aria-pressed="false">수입(톤)</button><button data-v="ex" aria-pressed="false">수출(톤)</button>
+          </div></div>
+        <div class="field"><span class="lbl">보기</span>
+          <div class="seg" data-key="view" data-scope="ct">
+            <button data-v="lvl" aria-pressed="true">주간 값</button><button data-v="dev" aria-pressed="false">평년 대비(%)</button>
+          </div></div>
+        <div class="field"><span class="lbl">기간</span>
+          <div class="seg" data-key="range" data-scope="ct">
+            <button data-v="all" aria-pressed="false">전체</button><button data-v="3y" aria-pressed="true">3년</button><button data-v="1y" aria-pressed="false">1년</button>
+          </div></div>
+        <div class="field"><label for="ct-cmp">함께 볼 나라 (평년 대비 보기)</label><select id="ct-cmp"></select></div>
+        <p class="note m">주간 값은 4주 이동평균, 회색 띠는 평년 범위(<span class="by"></span> 같은 시기). 평년 대비는 4주 창 합을 기준연도 같은 시기의 평균과 견준 것이라 규모가 다른 나라끼리 겹쳐 볼 수 있다. 아래 월간 무역 지수는 PortWatch가 AIS 물동량에 단가를 곱해 만든 추정치(2024년 = 100)다.</p>
+      </aside>
+      <main class="stage">
+        <div class="kpis" id="ct-kpis"></div>
+        <div class="legend-inline" id="ct-legend"></div>
+        <div class="chartbox" id="ct-box"><svg role="img" aria-label="나라별 주간 추이"></svg><div class="tip"></div><div class="loading">불러오는 중…</div></div>
+        <div class="subhead">월간 무역 지수 · PortWatch TradeNow (2024년 = 100) · <span style="color:var(--accent)">금액</span> · <span style="color:var(--warm)">물량</span></div>
+        <div class="chartbox small" id="ct-tn"><svg role="img" aria-label="월간 무역 지수"></svg><div class="tip"></div></div>
+      </main>
+      <aside class="detail">
+        <div class="detail-scroll" style="border-top:0;padding-top:0">
+          <div><div class="sub">최근 4주, 평년 대비</div><h2>순위</h2></div>
+          <div class="seg" data-key="group" data-scope="ct">
+            <button data-v="c" aria-pressed="true">나라</button><button data-v="r" aria-pressed="false">권역</button>
+          </div>
+          <label class="chk"><input type="checkbox" id="ct-small"> 하루 입항 5척 미만인 나라도 보기</label>
+          <p class="note m" id="ct-rank-note"></p>
+          <div class="list" id="ct-list"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ===================== 한국 항만 ===================== -->
+  <div class="view" id="view-kr">
+    <div class="app">
+      <aside class="rail">
+        <div class="field"><label for="kr-sel">항만</label><select id="kr-sel"></select></div>
+        <div class="field"><span class="lbl">지표</span>
+          <div class="seg" data-key="metric" data-scope="kr">
+            <button data-v="pc" aria-pressed="false">입항</button><button data-v="im" aria-pressed="true">수입(톤)</button><button data-v="ex" aria-pressed="false">수출(톤)</button>
+          </div></div>
+        <div class="field"><label for="kr-type">선종</label><select id="kr-type"></select></div>
+        <div class="field"><span class="lbl">보기</span>
+          <div class="seg" data-key="view" data-scope="kr">
+            <button data-v="trend" aria-pressed="true">추이</button><button data-v="season" aria-pressed="false">연도 겹쳐 보기</button>
+          </div></div>
+        <div class="field"><span class="lbl">기간 (추이)</span>
+          <div class="seg" data-key="range" data-scope="kr">
+            <button data-v="all" aria-pressed="false">전체</button><button data-v="3y" aria-pressed="true">3년</button><button data-v="1y" aria-pressed="false">1년</button><button data-v="6m" aria-pressed="false">6개월</button>
+          </div></div>
+        <div class="field"><span class="lbl">이동평균</span>
+          <div class="seg" data-key="ma" data-scope="kr">
+            <button data-v="1" aria-pressed="false">1일</button><button data-v="7" aria-pressed="false">7일</button><button data-v="28" aria-pressed="true">28일</button>
+          </div></div>
+        <div class="field"><span class="lbl">사건</span><div class="evlist" id="kr-ev"></div></div>
+        <p class="note m">수입·수출은 선박 흘수 변화로 추정한 적재량(톤)이다. 환적 화물이 섞여 있어 부산처럼 환적이 많은 항만은 실제 수출입보다 크게 잡힐 수 있다.</p>
+      </aside>
+      <main class="stage">
+        <div class="kpis" id="kr-kpis"></div>
+        <div class="legend-inline" id="kr-legend"></div>
+        <div class="chartbox" id="kr-box"><svg id="kr-svg" role="img" aria-label="한국 항만 추이"></svg><div class="tip"></div><div class="loading">불러오는 중…</div></div>
+      </main>
+      <aside class="detail">
+        <div class="globe-box">
+          <div class="globe" id="kr-globe"><canvas role="img" aria-label="선택한 한국 항만의 위치를 보여 주는 지구본. 점을 누르면 그 항만을 고른다"></canvas></div>
+          <div class="globe-cap" id="kr-globe-cap"></div>
+        </div>
+        <div class="detail-scroll">
+          <div id="kr-info"></div>
+          <div><div class="sub">한국 항만</div><h2>최근 4주, 평년 대비</h2></div>
+          <p class="note m" id="kr-list-note"></p>
+          <div class="list" id="kr-list"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ===================== 호르무즈 × 한국 ===================== -->
+  <div class="view" id="view-story">
+    <div class="doc">
+      <p class="eyebrow">스토리 · 2026</p>
+      <h2>호르무즈 해협 봉쇄는 한국 항만에 어떻게 보이나</h2>
+      <p class="lead" id="st-lead">불러오는 중…</p>
+      <div class="big" id="st-big"></div>
+
+      <h3>1. 호르무즈 해협을 지나는 배</h3>
+      <div class="fig" id="st-f1"><svg></svg><div class="tip"></div></div>
+      <p class="figcap">호르무즈 해협 일별 통과 척수, 7일 이동평균. 파란 선은 전체, 호박색 선은 탱커. 회색 띠는 평년 범위(전체 기준).</p>
+      <p id="st-p1"></p>
+
+      <h3>2. 한국 전체의 탱커 수입</h3>
+      <div class="fig" id="st-f2"><svg></svg><div class="tip"></div></div>
+      <p class="figcap">한국 전 항만의 탱커 수입 추정량(천 톤/일), 28일 이동평균. 점선은 1년 전 같은 날.</p>
+      <p id="st-p2"></p>
+
+      <h3>3. 이웃 나라와 견주면</h3>
+      <div class="fig" id="st-f3"><svg></svg><div class="tip"></div></div>
+      <p class="figcap">월평균 탱커 수입 추정량의 1년 전 같은 달 대비 변화. 파란 굵은 선이 한국. 세로선은 2026년 3월.</p>
+      <p id="st-p3b"></p>
+
+      <h3>4. 탱커 수입이 많은 항만</h3>
+      <div class="sm" id="st-sm"></div>
+      <p class="figcap">항만별 주간 탱커 수입 추정량(천 톤). 파란 선은 올해, 회색 점선은 1년 전 같은 주. 세로선은 2026년 3월 1일.</p>
+      <p id="st-p3"></p>
+
+      <h3>읽을 때 주의할 점</h3>
+      <ul>
+        <li><b>탱커 ≠ 원유.</b> PortWatch의 탱커에는 원유선 외에 석유제품·화학제품 운반선이 섞여 있다. 보령·통영·삼척 LNG 터미널에 드는 LNG 운반선도 탱커로 잡히는 것으로 보인다. 또 한국이 탱커로 들여오는 물량에는 호르무즈를 거치지 않는 것(미주·아프리카·동남아 등)도 있다.</li>
+        <li><b>AIS를 끈 배는 안 보인다.</b> 분쟁 해역에서는 GPS 교란과 AIS 위치 조작, 신호를 끈 운항이 보고되어 있어 해협 통과 척수는 실제보다 적게 잡힐 수 있다.</li>
+        <li><b>시차.</b> 페르시아만에서 한국까지 탱커는 약 3주가 걸린다. 해협 통과가 줄어든 효과는 한국 항만에 몇 주 늦게 나타난다.</li>
+        <li><b>추정치다.</b> 적재량은 흘수(선원이 입력)의 변화로 추정하므로 개별 항만·개별 날짜 값에는 잡음이 크다. 추세와 전환점을 보는 용도로 쓴다.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===================== 정보 ===================== -->
+  <div class="view" id="view-about">
+    <div class="research">
+      <div class="research-head">
+        <h2 class="h2">정보</h2>
+        <p class="lead">이 대시보드가 쓰는 자료와, 각 화면이 무엇을 어떻게 계산해 보여 주는지를 해설 문서 두 편으로 적었다. 각 문서는 GitHub에 올린 Markdown이고, 아래 카드에서 <b>문서 읽기</b>를 누르면 열린다. 카드 아래의 링크는 그 문서가 설명하는 실제 코드로 연결된다.</p>
+        <p class="note">첫 문서는 선박 신호(AIS)가 어떻게 교역 통계가 되는지와 이 저장소의 수집·적재·검증 과정을 다루고, 둘째 문서는 지표의 정의와 탭마다의 계산 규칙을 다룬다. 다루는 범위는 세계 항만 <span class="n-port">–</span>곳, 해협·운하 <span class="n-cp">–</span>곳, 나라·권역 <span class="n-ct">–</span>개, 2019년 1월 1일 이후 <span class="n-wk">–</span>주다. <span id="ab-cov"></span></p>
+        <div class="status">
+          <div><span class="k">자료 수집 시각</span><span class="v" id="ab-vintage">–</span></div>
+          <div><span class="k">PortWatch 최종 수정</span><span class="v" id="ab-edit">–</span></div>
+          <div><span class="k">해협 자료 끝</span><span class="v" id="ab-cp">–</span></div>
+          <div><span class="k">항만·나라 자료 끝</span><span class="v" id="ab-pt">–</span></div>
+          <div><span class="k">기준연도(평년)</span><span class="v by"></span></div>
+          <div><span class="k">갱신</span><span class="v">매주 화요일</span></div>
+        </div>
+      </div>
+
+      <article class="mono-card">
+        <div class="mono-num">I</div>
+        <div class="mono-body">
+          <p class="mono-chlabel">해설 문서 · 자료와 방법</p>
+          <h3 class="mono-chtitle">선박자동식별장치 신호에서 해상 물동량 지표까지</h3>
+          <p class="mono-chsub">선박 신호가 어떻게 교역 통계가 되는가. AIS의 정체와 쓸모, IMF PortWatch가 흘수에서 톤을 추정하고 보정하는 절차, 이 저장소의 수집·적재·검증 다섯 단계, 사후 수정과 한계</p>
+          <p class="mono-desc">배는 충돌을 피하려고 자기 위치와 흘수를 쉬지 않고 방송한다. 이 항행 안전용 신호를 모아 “어느 항만에 어떤 배가 들어와 얼마를 내렸는가”로 바꾸면, 통관 통계가 나오기 몇 달 전에 교역의 방향을 볼 수 있다. 이 문서는 SOLAS 제5장 제19규칙의 탑재 의무와 ITU-R M.1371 규격에서 시작해, 위성 AIS가 만든 전환, 메시지 세 갈래 가운데 경제 분석이 실제로 쓰는 두 가지(위치와 흘수), AIS 기반 자료의 갈래와 방법론의 계보, 그리고 IMF PortWatch가 입항을 세고 흘수에 재화중량톤수를 곱해 톤을 내는 세 걸음과 세 가지 보정을 차례로 적는다.</p>
+          <ul class="mono-bullets">
+            <li><b>세 가지 보정.</b> 컨테이너선의 동시 하역·선적(netting)은 세계 물동량 3분의 2를 차지하는 83개 항만에 공식 처리량을 붙여, 평형수는 선박별 용량 자료로 공선·부분·만재를 갈라, 흘수 결측은 다음 기항지 값의 역전파(결측의 3분의 2)와 확률가중 과거평균으로 메운다.</li>
+            <li><b>검증 수치.</b> 전년동월 대비 기준으로 공식 세계교역(CPB)과의 상관은 금액 0.95, 물량 0.80이다. 집계 수준이 낮아질수록 나빠진다(선진국 수입 물량 0.71). 수준이 아니라 변화율의 상관이라는 점이 중요하다.</li>
+            <li><b>사후 수정을 다루는 법.</b> PortWatch는 방법을 고치면 과거 값까지 바꾼다. 그래서 수집할 때마다 원자료를 통째 Parquet으로 남기고 <code>&lt;층&gt;_vintages</code> 뷰로 스냅샷끼리 대조한다. 2026-09-15 수정으로 일별 항만이 1,325곳에서 2,065곳으로 늘었을 때, 이 대조로 “더해지기만 했고 기존 값은 바뀌지 않았음”을 확인했다.</li>
+            <li><b>한계 일곱.</b> 공식 통계가 아니라는 점, 환적이 섞인다는 점, 운송·에너지 선박 활동의 21~30%가 공개 추적에 잡히지 않는다는 점, 흘수가 사람 입력이라 관행이 바뀌면 단차가 생긴다는 점, 통관 시점과 입항 시점의 차이, 품목을 모른다는 점, 평년이 작으면 비율이 튄다는 점.</li>
+          </ul>
+          <div class="mono-links">
+            <a href="https://github.com/pilsunchoi/MaritimePulseAtlas/blob/main/analysis/ais-data/ais-and-shipping-volume.md" target="_blank" rel="noopener">문서 읽기</a>
+            <a href="https://portwatch.imf.org/" target="_blank" rel="noopener">IMF PortWatch</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="mono-card">
+        <div class="mono-num">II</div>
+        <div class="mono-body">
+          <p class="mono-chlabel">해설 문서 · 지표와 화면</p>
+          <h3 class="mono-chtitle">대시보드의 지표 정의와 화면별 계산</h3>
+          <p class="mono-chsub">화면 다섯이 무엇을 측정하고, 그 숫자가 어떤 규칙으로 계산되며, 해석할 때 어떤 제약이 따르는가 — 평년 범위와 4주 창 편차의 정의부터 세계 지도의 인코딩, 호르무즈 사건 연구의 설계와 약점까지</p>
+          <p class="mono-desc"><b>공통 규칙.</b> 모든 화면은 세 가지를 공유한다. 지표(입항·수입·수출·통과 척수·통과량)의 정의, 기준연도 2019·2021·2022·2023의 같은 달·일 값으로 만든 평년 범위, 그리고 목록과 지도의 색을 만드는 “최근 4주, 평년 대비”다. 마지막 것은 7일이 다 찬 월요일 시작 주 넷의 합을 기준연도 같은 시기(±4일) 평균과 견준 것이고, 평년 값이 문턱(4주 입항 8척·물동량 4만 톤)보다 작으면 아예 계산하지 않는다. 회색 점은 “변화 없음”이 아니라 “판단하지 않음”이다.</p>
+          <p class="mono-desc"><b>화면마다.</b> 세계 지도는 항만 2,065곳 × 400주의 편차를 10% 단위 31단계 글자로 인코딩해 값 하나를 1바이트로 줄이고, Canvas 두 장으로 육지와 점을 나눠 그린다. 해협 탭은 대체 경로를 짝으로 봐야 하는 이유와 통과량을 항만 물동량과 더할 수 없는 이유를 다룬다. 국가 비교 탭은 톤에 선종별 단가(2019년 세계 평균으로 탱커 539, 건화물 288, 컨테이너·기타 4,350 달러/톤)를 곱해 만드는 무역 지수를 설명한다. 한국 항만 탭은 부산의 환적과 LNG 터미널이 탱커로 잡히는 문제를, 호르무즈 탭은 사건 연구의 설계와 그 약점을 적는다.</p>
+          <ul class="mono-bullets">
+            <li><b>왜 4주이고, 왜 달·일인가.</b> 일별 값에는 요일 효과와 배 한 척의 도착 여부에 따른 잡음이 크고, 대형 벌크선·LNG선은 몇 주에 한 번 온다. 계절성은 ISO 주가 아니라 달력 날짜에 붙으므로 평년은 같은 달·일로 짝짓는다.</li>
+            <li><b>인코딩의 대가.</b> 지도에서 읽히는 눈금은 10%포인트이고, +200%↑는 자료에 실린 상한에 걸렸다는 표시다. 정확한 값이 필요하면 점을 눌러 추이를 본다.</li>
+            <li><b>호르무즈 사건 연구의 약점.</b> 대조군(일본·중국·대만·인도) 선택이 임의적이고, PortWatch 일별 층에는 배가 어디서 왔는지가 없어 도입선 전환은 관측이 아니라 추론이다. 탱커 수입이 반등할 때 건화물도 같이 늘었는지를 반증 점검으로 둔 이유다.</li>
+            <li><b>이 그림들이 하지 않는 것.</b> 인과 추정, 계절조정, 예측, 품목, 금액, 양자 교역. 사건 표식은 눈금일 뿐 효과의 추정이 아니다.</li>
+          </ul>
+          <div class="mono-links">
+            <a href="https://github.com/pilsunchoi/MaritimePulseAtlas/blob/main/analysis/dashboard-guide/indicators-and-tabs.md" target="_blank" rel="noopener">문서 읽기</a>
+            <a href="https://github.com/pilsunchoi/MaritimePulseAtlas/blob/main/docs/index.html" target="_blank" rel="noopener">대시보드 코드</a>
+          </div>
+        </div>
+      </article>
+
+      <div class="research-head">
+        <p class="note" style="border-left-color:var(--accent)">자료는 IMF PortWatch(portwatch.imf.org), AIS 원자료는 UN Global Platform이다. 이용은 <a href="https://www.imf.org/external/terms.htm" target="_blank" rel="noopener">IMF 이용 조건</a>을 따른다. 코드와 문서는 MIT 라이선스이고, <code>docs/data/</code>는 PortWatch의 파생물이므로 PortWatch의 조건을 따른다. 지도는 Natural Earth(퍼블릭 도메인)를 쓴다. 저장소는 <a href="https://github.com/pilsunchoi/MaritimePulseAtlas" target="_blank" rel="noopener">GitHub</a>에 있다. 짝 사이트 <a href="https://pilsunchoi.github.io/TradeNetworkAtlas/" target="_blank" rel="noopener">Trade Network Atlas</a>는 같은 교역을 관세 신고(BACI)로 해마다 본다.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="data/meta.js"></script>
+<script src="data/chokepoints.js"></script>
+<script src="data/korea.js"></script>
+<script src="data/land110.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+(function(){
+const PW = window.__PW, META = PW.meta, CPS = PW.chokepoints, KOR = PW.korea;
+const DAY = 864e5, BY = META.baseline_years;
+const TYPE_KO = {total:'전체', container:'컨테이너', dry_bulk:'건화물(벌크)', general_cargo:'일반화물', roro:'로로선', tanker:'탱커'};
+const iso = d3.utcFormat('%Y-%m-%d');
+const fDate = d3.utcFormat('%Y년 %-m월 %-d일');
+const fMon = d3.utcFormat('%Y.%m');
+const pct = v => v == null ? '–' : (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(Math.abs(v) < .1 ? 1 : 0) + '%';
+const cls = v => v == null ? '' : (v < -0.05 ? 'dn' : v > 0.05 ? 'upc' : '');
+const num = v => v == null ? '–' : (Math.abs(v) >= 100 ? d3.format(',.0f')(v) : Math.abs(v) >= 10 ? d3.format(',.1f')(v) : d3.format(',.2f')(v));
+const parse = s => { const [y, m, d] = s.slice(0, 10).split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const axisDates = (d0, n) => { const t0 = parse(d0).getTime(); return Array.from({length: n}, (_, i) => new Date(t0 + i * DAY)); };
+document.querySelectorAll('.by').forEach(e => e.textContent = BY.join('·'));
+document.getElementById('yrs').textContent = '2019–' + META.pt_d1.slice(0, 4);
+
+// ---------- 계산 ----------
+function rolling(v, k) {
+  if (k <= 1) return v.slice();
+  const out = new Array(v.length).fill(null); let s = 0, c = 0;
+  for (let i = 0; i < v.length; i++) {
+    if (v[i] != null) { s += v[i]; c++; }
+    if (i >= k && v[i - k] != null) { s -= v[i - k]; c--; }
+    if (i >= k - 1 && c >= Math.ceil(k / 2)) out[i] = s / c;
+  }
+  return out;
+}
+const mdKey = d => { const m = d.getUTCMonth() + 1; let dd = d.getUTCDate(); if (m === 2 && dd === 29) dd = 28; return m * 100 + dd; };
+function band(x, v) {
+  const by = new Map();
+  x.forEach((d, i) => { if (BY.includes(d.getUTCFullYear()) && v[i] != null) { const k = mdKey(d); (by.get(k) || by.set(k, []).get(k)).push(v[i]); } });
+  const stat = new Map([...by].map(([k, a]) => [k, a.length >= 2 ? {lo: d3.min(a), hi: d3.max(a), mean: d3.mean(a)} : null]));
+  return x.map(d => stat.get(mdKey(d)) || null);
+}
+function lastYear(x, v) {
+  const idx = new Map(x.map((d, i) => [iso(d), i]));
+  return x.map(d => { const p = new Date(Date.UTC(d.getUTCFullYear() - 1, d.getUTCMonth(), Math.min(d.getUTCDate(), d.getUTCMonth() === 1 ? 28 : 31))); const j = idx.get(iso(p)); return j == null ? null : v[j]; });
+}
+function weeklyDev(weeks, vals, n = 4) {
+  if (!vals) return null;
+  const wt = weeks.map(w => w.getTime()), L = weeks.length;
+  let cur = 0, base = 0;
+  for (let i = L - n; i < L; i++) {
+    if (vals[i] == null) return null;
+    cur += vals[i];
+    const a = [];
+    for (const y of BY) {
+      const d = weeks[i], t = Date.UTC(y, d.getUTCMonth(), d.getUTCDate());
+      const j = d3.bisectCenter(wt, t);
+      if (Math.abs(wt[j] - t) <= 4 * DAY && vals[j] != null) a.push(vals[j]);
+    }
+    if (!a.length) return null;
+    base += d3.mean(a);
+  }
+  return base > 0 ? cur / base - 1 : null;
+}
+const meanRange = (x, v, a, b) => { const A = parse(a), B = parse(b); const s = []; x.forEach((d, i) => { if (d >= A && d <= B && v[i] != null) s.push(v[i]); }); return s.length ? d3.mean(s) : null; };
+
+// ---------- 스크립트 지연 로드 ----------
+const pending = {};
+function need(key, src) {
+  if (PW[key]) return Promise.resolve(PW[key]);
+  return pending[key] || (pending[key] = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src;
+    s.onload = () => res(PW[key]); s.onerror = () => rej(new Error('load ' + src));
+    document.head.appendChild(s);
+  }));
+}
+
+// ---------- 그림: 추이 ----------
+function lineChart(box, o) {
+  const svgEl = box.querySelector('svg'), tip = box.querySelector('.tip');
+  const W = box.clientWidth, H = box.clientHeight;
+  const svg = d3.select(svgEl).attr('viewBox', `0 0 ${W} ${H}`); svg.selectAll('*').remove();
+  if (W < 120 || H < 80) return;   // 숨은 탭·배치 전에는 그리지 않는다
+  const m = {t: o.compact ? 10 : 34, r: 14, b: 24, l: o.compact ? 40 : 58};
+  const x = o.x;
+  let i0 = Math.max(0, d3.bisectLeft(x, o.x0)), i1 = Math.min(x.length - 1, d3.bisectRight(x, o.x1) - 1);
+  const I = d3.range(i0, i1 + 1);
+  const xs = d3.scaleUtc([x[i0], x[i1]], [m.l, W - m.r]);
+  // y축: 기본은 0에서 시작. 음수(평년 대비 %)가 있으면 아래로 넓히고, zero:false(지수)면 값 범위에 맞춘다
+  let ymax = -Infinity, ymin = Infinity;
+  for (const i of I) {
+    for (const L of o.lines) if (L.v[i] != null) { ymax = Math.max(ymax, L.v[i]); ymin = Math.min(ymin, L.v[i]); }
+    if (o.band && o.band[i]) { ymax = Math.max(ymax, o.band[i].hi); ymin = Math.min(ymin, o.band[i].lo); }
+  }
+  if (!isFinite(ymax)) { ymax = 1; ymin = 0; }
+  const span = (ymax - Math.min(ymin, 0)) || 1, pad = (ymax - ymin) || 1;
+  const y0 = o.zero === false ? ymin - pad * 0.08 : (ymin < 0 ? ymin - span * 0.06 : 0);
+  const y1 = o.zero === false ? ymax + pad * 0.08 : ymax + span * 0.06;
+  const ys = d3.scaleLinear([y0, y1], [H - m.b, m.t]).nice();
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(ys).ticks(o.compact ? 3 : 6).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  if (ys.domain()[0] < 0) svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', ys(0)).attr('y2', ys(0)).attr('stroke', 'var(--line2)');
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(xs).ticks(Math.max(2, Math.floor(W / 110))).tickSizeOuter(0));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(ys).ticks(o.compact ? 3 : 6).tickFormat(o.yfmt || d3.format('~s')).tickSizeOuter(0));
+  if (o.ylab && !o.compact) svg.append('text').attr('class', 'ylab').attr('x', m.l).attr('y', m.t - 20).text(o.ylab);
+  // 사건
+  const ev = svg.append('g').attr('class', 'ev');
+  (o.events || []).filter(e => e.d <= x[i1] && (e.t || e.d) >= x[i0]).forEach((e, k) => {
+    const a = xs(e.d < x[i0] ? x[i0] : e.d);
+    if (e.t && e.t > e.d) ev.append('rect').attr('x', a).attr('y', m.t).attr('width', Math.max(1, xs(e.t > x[i1] ? x[i1] : e.t) - a)).attr('height', H - m.b - m.t);
+    ev.append('line').attr('x1', a).attr('x2', a).attr('y1', m.t).attr('y2', H - m.b);
+    if (!o.compact) {
+      const tx = ev.append('text').attr('y', m.t + 13 + (k % 3) * 15).text(e.label);
+      const w = tx.node().getComputedTextLength();
+      tx.attr('x', a + 4 + w > W - m.r ? a - 4 - w : a + 4);
+    }
+  });
+  if (o.band) {
+    const J = I.filter(i => o.band[i]);
+    svg.append('path').attr('fill', 'var(--band)').attr('d', d3.area().defined(i => o.band[i]).x(i => xs(x[i])).y0(i => ys(o.band[i].lo)).y1(i => ys(o.band[i].hi))(I));
+    svg.append('path').attr('fill', 'none').attr('stroke', 'var(--band-mean)').attr('stroke-dasharray', '4 3').attr('stroke-width', 1)
+      .attr('d', d3.line().defined(i => o.band[i]).x(i => xs(x[i])).y(i => ys(o.band[i].mean))(I));
+  }
+  for (const L of o.lines) {
+    svg.append('path').attr('fill', 'none').attr('stroke', L.color).attr('stroke-width', L.w || 1.8).attr('stroke-dasharray', L.dash || null).attr('stroke-linejoin', 'round')
+      .attr('d', d3.line().defined(i => L.v[i] != null).x(i => xs(x[i])).y(i => ys(L.v[i]))(I));
+  }
+  // 올리기
+  const hv = svg.append('g').style('display', 'none');
+  hv.append('line').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--line2)');
+  const dots = o.lines.map(L => hv.append('circle').attr('r', 3.5).attr('fill', L.color));
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+    .on('mouseleave', () => { hv.style('display', 'none'); tip.style.display = 'none'; })
+    .on('mousemove', ev2 => {
+      const [px, py] = d3.pointer(ev2);
+      const i = Math.min(i1, Math.max(i0, d3.bisectCenter(x, xs.invert(px))));
+      const X = xs(x[i]);
+      hv.style('display', null); hv.select('line').attr('x1', X).attr('x2', X);
+      o.lines.forEach((L, k) => dots[k].attr('cx', X).attr('cy', L.v[i] == null ? -99 : ys(L.v[i])));
+      if (o.tip) {
+        tip.innerHTML = o.tip(i); tip.style.display = 'block';
+        const tw = tip.offsetWidth, th = tip.offsetHeight;
+        tip.style.left = (X + 12 + tw > W ? X - 12 - tw : X + 12) + 'px';
+        tip.style.top = Math.min(H - th - 4, Math.max(4, py - th / 2)) + 'px';
+      }
+    });
+}
+
+// ---------- 그림: 연도 겹쳐 보기 ----------
+function seasonChart(box, o) {
+  const svgEl = box.querySelector('svg'), tip = box.querySelector('.tip');
+  const W = box.clientWidth, H = box.clientHeight;
+  const svg = d3.select(svgEl).attr('viewBox', `0 0 ${W} ${H}`); svg.selectAll('*').remove();
+  if (W < 120 || H < 80) return;   // 숨은 탭·배치 전에는 그리지 않는다
+  const m = {t: 34, r: 14, b: 24, l: 58};
+  const ref = d => new Date(Date.UTC(2001, d.getUTCMonth(), d.getUTCMonth() === 1 && d.getUTCDate() === 29 ? 28 : d.getUTCDate()));
+  const xs = d3.scaleUtc([Date.UTC(2001, 0, 1), Date.UTC(2001, 11, 31)], [m.l, W - m.r]);
+  const years = [...new Set(o.x.map(d => d.getUTCFullYear()))];
+  const cur = years[years.length - 1];
+  const ymax = d3.max(o.v) || 1;
+  const ys = d3.scaleLinear([0, ymax * 1.06], [H - m.b, m.t]).nice();
+  const grey = d3.scaleLinear([years[0], cur - 2], ['#3A4250', '#6B7382']);
+  const col = y => y === cur ? 'var(--accent)' : y === cur - 1 ? 'var(--warm)' : grey(y);
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(ys).ticks(6).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(xs).ticks(d3.utcMonth.every(W < 560 ? 2 : 1)).tickFormat(d3.utcFormat('%-m월')).tickSizeOuter(0));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(ys).ticks(6).tickFormat(d3.format('~s')).tickSizeOuter(0));
+  if (o.ylab) svg.append('text').attr('class', 'ylab').attr('x', m.l).attr('y', m.t - 20).text(o.ylab);
+  const byYear = new Map(years.map(y => [y, []]));
+  o.x.forEach((d, i) => { if (o.v[i] != null) byYear.get(d.getUTCFullYear()).push([ref(d), o.v[i]]); });
+  for (const y of years) {
+    svg.append('path').attr('fill', 'none').attr('stroke', col(y)).attr('stroke-width', y === cur ? 2.4 : y === cur - 1 ? 1.8 : 1.1)
+      .attr('d', d3.line().x(p => xs(p[0])).y(p => ys(p[1]))(byYear.get(y)));
+  }
+  o.legend.innerHTML = years.slice().reverse().map(y => `<span><i class="sw" style="background:${col(y)}"></i>${y}${BY.includes(y) ? '' : y === 2020 ? ' (코로나)' : ''}</span>`).join('');
+  const hv = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--line2)').style('display', 'none');
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+    .on('mouseleave', () => { hv.style('display', 'none'); tip.style.display = 'none'; })
+    .on('mousemove', ev => {
+      const [px, py] = d3.pointer(ev); const r = xs.invert(px);
+      hv.style('display', null).attr('x1', px).attr('x2', px);
+      const rows = years.slice().reverse().map(y => { const a = byYear.get(y); const j = d3.bisectCenter(a.map(p => p[0].getTime()), r.getTime()); return a[j] ? `<div><span style="color:${col(y)}">■</span> ${y} <span class="m">${num(a[j][1])}</span></div>` : ''; }).join('');
+      tip.innerHTML = `<b>${d3.utcFormat('%-m월 %-d일')(r)}</b>${rows}`; tip.style.display = 'block';
+      const tw = tip.offsetWidth, th = tip.offsetHeight;
+      tip.style.left = (px + 12 + tw > W ? px - 12 - tw : px + 12) + 'px';
+      tip.style.top = Math.min(H - th - 4, Math.max(4, py - th / 2)) + 'px';
+    });
+}
+
+// ---------- 그림: 월별 전년 대비 (나라 비교) ----------
+function monthChart(box, o) {
+  const svgEl = box.querySelector('svg'), tip = box.querySelector('.tip');
+  const W = box.clientWidth, H = box.clientHeight;
+  const svg = d3.select(svgEl).attr('viewBox', `0 0 ${W} ${H}`); svg.selectAll('*').remove();
+  if (W < 120 || H < 80) return;
+  const m = {t: 16, r: 52, b: 24, l: 52};
+  const I = o.months.map((_, i) => i).filter(i => o.months[i] >= o.from);
+  const xs = d3.scalePoint(I, [m.l, W - m.r]);
+  const vals = o.series.flatMap(s => I.map(i => s.v[i])).filter(v => v != null);
+  const lim = Math.max(0.2, d3.max(vals, v => Math.abs(v)));
+  const ys = d3.scaleLinear([-lim, lim], [H - m.b, m.t]).nice();
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(ys).ticks(6).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', ys(0)).attr('y2', ys(0)).attr('stroke', 'var(--line2)');
+  const step = W < 560 ? 3 : W < 800 ? 2 : 1;
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`)
+    .call(d3.axisBottom(xs).tickValues(I.filter((_, k) => k % step === 0)).tickFormat(i => o.months[i].slice(2).replace('-', '.')).tickSizeOuter(0));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(ys).ticks(6).tickFormat(d3.format('+.0%')).tickSizeOuter(0));
+  const is = o.months.indexOf(o.shock);
+  if (is >= 0 && xs(is) != null) svg.append('g').attr('class', 'ev').append('line').attr('x1', xs(is)).attr('x2', xs(is)).attr('y1', m.t).attr('y2', H - m.b);
+  for (const s of o.series) {
+    const line = d3.line().defined(i => s.v[i] != null).x(i => xs(i)).y(i => ys(s.v[i]));
+    svg.append('path').attr('fill', 'none').attr('stroke', s.color).attr('stroke-width', s.w || 1.5).attr('d', line(I));
+    const last = I.filter(i => s.v[i] != null).pop();
+    if (last != null) svg.append('text').attr('x', xs(last) + 6).attr('y', ys(s.v[last]) + 4).attr('fill', s.color)
+      .attr('font-size', 12).attr('font-weight', s.w ? 600 : 400).text(s.ko);
+  }
+  const hv = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).attr('stroke', 'var(--line2)').style('display', 'none');
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+    .on('mouseleave', () => { hv.style('display', 'none'); tip.style.display = 'none'; })
+    .on('mousemove', ev => {
+      const [px, py] = d3.pointer(ev);
+      const i = I.reduce((a, b) => Math.abs(xs(b) - px) < Math.abs(xs(a) - px) ? b : a, I[0]);
+      hv.style('display', null).attr('x1', xs(i)).attr('x2', xs(i));
+      tip.innerHTML = `<b>${o.months[i].replace('-', '년 ')}월</b>` + o.series.slice().reverse().map(s => `<div><span style="color:${s.color}">■</span> ${s.ko} <span class="m">${pct(s.v[i])}</span></div>`).join('');
+      tip.style.display = 'block';
+      const tw = tip.offsetWidth, th = tip.offsetHeight, X = xs(i);
+      tip.style.left = (X + 12 + tw > W ? X - 12 - tw : X + 12) + 'px';
+      tip.style.top = Math.min(H - th - 4, Math.max(4, py - th / 2)) + 'px';
+    });
+}
+
+function spark(vals, dev, n = 104) {
+  const v = vals.slice(-n), W = 84, H = 22;
+  const ys = d3.scaleLinear([0, d3.max(v) || 1], [H - 2, 2]), xs = d3.scaleLinear([0, v.length - 1], [1, W - 1]);
+  const d = d3.line().defined(a => a != null).x((a, i) => xs(i)).y(a => ys(a))(v);
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="${dev == null ? '#6B7382' : dev < -0.05 ? 'var(--down)' : dev > 0.05 ? 'var(--up)' : '#8F98A8'}" stroke-width="1.3"/></svg>`;
+}
+
+function rangeStart(x, r) {
+  const e = x[x.length - 1];
+  const back = {all: null, '3y': [3, 0], '1y': [1, 0], '6m': [0, 6]}[r];
+  if (!back) return x[0];
+  return new Date(Date.UTC(e.getUTCFullYear() - back[0], e.getUTCMonth() - back[1], e.getUTCDate()));
+}
+
+function kpiHTML(title, sub, x, raw, unit) {
+  const m7 = rolling(raw, 7), b = band(x, m7), ly = lastYear(x, m7);
+  let i = raw.length - 1; while (i > 0 && m7[i] == null) i--;
+  const vb = b[i] ? m7[i] / b[i].mean - 1 : null, vy = ly[i] ? m7[i] / ly[i] - 1 : null;
+  return `<div class="t">${title}<small>${sub}</small></div>
+    <div class="kpi"><div class="k">최근 7일 평균</div><div class="v">${num(m7[i])} <small>${unit}</small></div></div>
+    <div class="kpi"><div class="k">평년 대비</div><div class="v ${cls(vb)}">${pct(vb)}</div></div>
+    <div class="kpi"><div class="k">1년 전 대비</div><div class="v ${cls(vy)}">${pct(vy)}</div></div>
+    <div class="kpi"><div class="k">자료 끝</div><div class="v"><small>${fDate(x[i])}</small></div></div>`;
+}
+
+// ---------- 지구본 ----------
+// 정사영 지구본. 육지·경위선은 회전할 때만 base 캔버스에 다시 그리고, 점과 파동은 매 프레임 덧그린다.
+const REDUCE = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LANDGEO = {};
+const landGeo = key => LANDGEO[key] || (PW[key] ? (LANDGEO[key] = topojson.feature(PW[key], PW[key].objects.land)) : null);
+const devColor = d => d == null ? '#6B7382' : d < -0.05 ? '#E0715F' : d > 0.05 ? '#5AB4FF' : '#A3ABB8';
+const llText = (lat, lon) => `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
+function Globe(wrap, onPick, start) {
+  const cv = wrap.querySelector('canvas'), ctx = cv.getContext('2d');
+  const base = document.createElement('canvas'), bctx = base.getContext('2d');
+  const proj = d3.geoOrthographic().clipAngle(90).precision(0.4), grat = d3.geoGraticule10();
+  const G = {rot: start || [160, -15, 0], k: 1, pts: [], sel: null, tgt: null, pulse: true, label: '', hover: null,
+             land: 'land110', anim: null, size: 0, dirty: true};
+  const t0 = performance.now();
+  const fit = () => {
+    const w = Math.round(wrap.clientWidth); if (w < 40) return false;
+    if (w !== G.size) {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      G.size = w;
+      for (const [c, x] of [[cv, ctx], [base, bctx]]) { c.width = w * dpr; c.height = w * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
+      G.dirty = true;
+    }
+    return true;
+  };
+  const R = () => G.size / 2 - 2;
+  const setProj = () => proj.translate([G.size / 2, G.size / 2]).scale(R() * G.k).rotate(G.rot);
+  const center = () => [-G.rot[0], -G.rot[1]];
+  const onFace = p => d3.geoDistance([p.lon, p.lat], center()) < Math.PI / 2 - 0.01;
+  const inDisk = (x, y) => Math.hypot(x - G.size / 2, y - G.size / 2) < R() - 2;
+  function drawBase() {
+    const s = G.size, r = R(); setProj();
+    const path = d3.geoPath(proj, bctx);
+    bctx.clearRect(0, 0, s, s);
+    bctx.save(); bctx.beginPath(); bctx.arc(s / 2, s / 2, r, 0, 2 * Math.PI); bctx.clip();
+    const g = bctx.createRadialGradient(s * .38, s * .33, r * .05, s / 2, s / 2, r);
+    g.addColorStop(0, '#1E2835'); g.addColorStop(1, '#0F141B');
+    bctx.fillStyle = g; bctx.fillRect(0, 0, s, s);
+    bctx.beginPath(); path(grat); bctx.strokeStyle = 'rgba(143,152,168,.12)'; bctx.lineWidth = .6; bctx.stroke();
+    const land = landGeo(G.land) || landGeo('land110');
+    if (land) { bctx.beginPath(); path(land); bctx.fillStyle = '#2F3949'; bctx.fill(); bctx.strokeStyle = '#4A566C'; bctx.lineWidth = .6; bctx.stroke(); }
+    bctx.restore();
+    bctx.beginPath(); bctx.arc(s / 2, s / 2, r, 0, 2 * Math.PI); bctx.strokeStyle = 'rgba(90,180,255,.28)'; bctx.lineWidth = 1.2; bctx.stroke();
+    G.dirty = false;
+  }
+  function label(text, x, y, strong) {
+    ctx.font = `${strong ? 600 : 500} ${strong ? 12.5 : 11.5}px "Instrument Sans","Malgun Gothic",sans-serif`;
+    const w = ctx.measureText(text).width;
+    const lx = x + 9 + w > G.size - 4 ? x - 9 - w : x + 9, ly = y < 18 ? y + 16 : y - 7;
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(14,17,22,.9)'; ctx.strokeText(text, lx, ly);
+    ctx.fillStyle = strong ? '#E6E9EF' : '#B4BCC9'; ctx.fillText(text, lx, ly);
+  }
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (!wrap.offsetParent || !fit()) return;   // 숨은 탭에서는 쉰다
+    if (G.anim) {
+      const a = G.anim, e = a.dur ? d3.easeCubicInOut(Math.min(1, (now - a.t) / a.dur)) : 1;
+      G.rot = a.ri(e);
+      G.k = a.k0 * Math.pow(a.k1 / a.k0, e) * (1 - a.dip * Math.sin(Math.PI * e));   // 멀리 갈수록 도중에 살짝 멀어졌다 다가간다
+      G.dirty = true;
+      if (e >= 1) G.anim = null;
+    }
+    if (G.dirty) drawBase();
+    const s = G.size;
+    ctx.clearRect(0, 0, s, s); ctx.drawImage(base, 0, 0, s, s);
+    setProj();
+    for (const p of G.pts) {
+      if (p.id === G.sel || !onFace(p)) continue;
+      const [x, y] = proj([p.lon, p.lat]); if (!inDisk(x, y)) continue;
+      ctx.beginPath(); ctx.arc(x, y, p.pick ? 3 : 2, 0, 2 * Math.PI);
+      ctx.fillStyle = p.color; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = '#0E1116'; ctx.stroke();
+    }
+    const t = G.tgt;
+    if (t && G.pulse && onFace(t)) {
+      const [x, y] = proj([t.lon, t.lat]);
+      if (inDisk(x, y)) {
+        const ph = ((now - t0) % 2000) / 2000;
+        for (const q of REDUCE ? [.4] : [ph, (ph + .5) % 1]) {
+          ctx.beginPath(); ctx.arc(x, y, 5 + 18 * q, 0, 2 * Math.PI);
+          ctx.strokeStyle = `rgba(90,180,255,${.85 * (1 - q)})`; ctx.lineWidth = 1.6; ctx.stroke();
+        }
+        ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 2 * Math.PI); ctx.fillStyle = '#5AB4FF'; ctx.fill();
+        ctx.lineWidth = 1.4; ctx.strokeStyle = '#E6E9EF'; ctx.stroke();
+        if (!G.anim && G.label) label(G.label, x, y, true);
+      }
+    }
+    const h = G.hover;
+    if (h && h.id !== G.sel && !G.anim && onFace(h)) { const [x, y] = proj([h.lon, h.lat]); if (inDisk(x, y)) label(h.name, x, y, false); }
+  }
+  requestAnimationFrame(frame);
+  const nearest = ev => {
+    const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+    setProj(); let best = null, bd = 12;
+    for (const p of G.pts) { if (!p.pick || !onFace(p)) continue; const [px, py] = proj([p.lon, p.lat]); const d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = p; } }
+    return best;
+  };
+  cv.addEventListener('mousemove', ev => { G.hover = nearest(ev); cv.style.cursor = G.hover ? 'pointer' : 'default'; });
+  cv.addEventListener('mouseleave', () => { G.hover = null; });
+  cv.addEventListener('click', ev => { const p = nearest(ev); if (p && onPick) onPick(p.id); });
+  return {
+    target: undefined,
+    points(pts) { G.pts = pts; },
+    land(key) { if (G.land !== key) { G.land = key; G.dirty = true; } },
+    view() { return {rot: G.rot.slice(), k: G.k}; },
+    set(v) { G.rot = v.rot.slice(); G.k = v.k; G.anim = null; G.dirty = true; },
+    flyTo(t, k1, text, pulse = true) {
+      G.sel = t.id || null; G.tgt = t; G.label = text || ''; G.pulse = pulse;
+      const r0 = G.rot.slice(), r1 = [-t.lon, -t.lat, 0];
+      r1[0] = r0[0] + ((r1[0] - r0[0]) % 360 + 540) % 360 - 180;   // 짧은 쪽으로 돈다
+      const dist = d3.geoDistance(center(), [t.lon, t.lat]);
+      const dz = Math.abs(Math.log(k1 / G.k));
+      const dur = REDUCE ? 0 : Math.min(2800, 500 + 1500 * dist / Math.PI + 450 * dz);
+      const dip = REDUCE ? 0 : 0.3 * Math.min(1, dist / (Math.PI / 2));
+      G.anim = {t: performance.now(), dur, ri: d3.interpolate(r0, r1), k0: G.k, k1, dip};
+    }
+  };
+}
+
+// ---------- 공통 상태 ----------
+const S = {
+  cp: {id: 'chokepoint6', metric: 'n', type: 'total', view: 'trend', range: '3y', ma: 7},
+  kr: {id: 'KOR', metric: 'im', type: 'total', view: 'trend', range: '3y', ma: 28},
+  wm: {metric: 'pc', week: null, speed: 10, sel: null},
+  ct: {id: 'KOR', metric: 'pc', view: 'lvl', range: '3y', group: 'c', small: false, cmp: ''},
+  tab: 'wm'
+};
+document.querySelectorAll('.seg').forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  const scope = g.dataset.scope, key = g.dataset.key;
+  S[scope][key] = key === 'ma' || key === 'speed' ? +b.dataset.v : b.dataset.v;
+  ({cp: renderCP, kr: renderKR, wm: renderWM, ct: renderCT})[scope]();
+}));
+const fillTypes = (sel, scope) => {
+  sel.innerHTML = Object.entries(TYPE_KO).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  sel.onchange = () => { S[scope].type = sel.value; scope === 'cp' ? renderCP() : renderKR(); };
+};
+
+// ================= 해협·운하 =================
+const cpSel = document.getElementById('cp-sel');
+const cpSorted = CPS.list.slice().sort((a, b) => d3.ascending(a.ko, b.ko));
+cpSel.innerHTML = cpSorted.map(c => `<option value="${c.id}">${c.ko}</option>`).join('');
+cpSel.value = S.cp.id;
+cpSel.onchange = () => { S.cp.id = cpSel.value; renderCP(); };
+fillTypes(document.getElementById('cp-type'), 'cp');
+const cpWeeks = CPS.weeks.map(parse);
+
+function renderCPList() {
+  const key = S.cp.metric === 'n' ? 'wk_n' : 'wk_cap';
+  const rows = CPS.list.map(c => ({c, dev: weeklyDev(cpWeeks, c[key])})).sort((a, b) => d3.ascending(a.dev ?? 9, b.dev ?? 9));
+  const L = cpWeeks.length;
+  document.getElementById('cp-list-note').textContent = `${iso(cpWeeks[L - 4])} ~ ${iso(new Date(cpWeeks[L - 1].getTime() + 6 * DAY))} (${S.cp.metric === 'n' ? '통과 척수' : '통과량'}, 전체 선종). 선은 최근 2년 주간 값.`;
+  const el = document.getElementById('cp-list');
+  el.innerHTML = rows.map(({c, dev}) => `<button class="it" data-id="${c.id}" aria-current="${c.id === S.cp.id}"><span class="n">${c.ko}</span>${spark(c[key], dev)}<span class="s ${cls(dev)}">${pct(dev)}</span></button>`).join('');
+  el.onclick = e => { const b = e.target.closest('.it'); if (!b) return; S.cp.id = b.dataset.id; cpSel.value = S.cp.id; renderCP(); };
+  return new Map(rows.map(r => [r.c.id, r.dev]));
+}
+
+async function renderCP() {
+  const box = document.getElementById('cp-box'), ld = box.querySelector('.loading');
+  ld.classList.add('on');
+  const c = await need('cp:' + S.cp.id, `data/cp/${S.cp.id}.js`);
+  ld.classList.remove('on');
+  const x = axisDates(c.d0, c.n.n_total.length);
+  const isN = S.cp.metric === 'n';
+  const key = isN ? (S.cp.type === 'total' ? 'n_total' : 'n_' + S.cp.type) : (S.cp.type === 'total' ? 'capacity' : 'capacity_' + S.cp.type);
+  const raw = isN ? c.n[key] : c.cap[key];
+  const unit = isN ? '척/일' : '천 톤/일';
+  const v = rolling(raw, S.cp.ma), b = band(x, v), ly = lastYear(x, v);
+  const events = META.events.filter(e => e.cps === '*' || e.cps.includes(c.id)).map(e => ({d: parse(e.d), label: e.ko}));
+  document.getElementById('cp-kpis').innerHTML = kpiHTML(c.ko, `${c.name} · ${TYPE_KO[S.cp.type]} · ${isN ? '통과 척수' : '통과량'}`, x, raw, unit);
+  document.getElementById('cp-ev').innerHTML = events.length ? events.map(e => `<div><span class="d">${iso(e.d)}</span>${e.label}</div>`).join('') : '<div class="note m">표시할 사건 없음</div>';
+  const lg = document.getElementById('cp-legend');
+  if (S.cp.view === 'trend') {
+    lg.innerHTML = `<span><i class="sw" style="background:var(--accent)"></i>${S.cp.ma > 1 ? S.cp.ma + '일 이동평균' : '일별'}</span><span><i class="sw band"></i>평년 범위(${BY.join('·')})</span><span><i class="sw" style="background:var(--warm)"></i>사건</span>`;
+    lineChart(box, {x, x0: rangeStart(x, S.cp.range), x1: x[x.length - 1], lines: [{v, color: 'var(--accent)', w: 1.8}], band: b, events, ylab: unit,
+      tip: i => `<b>${fDate(x[i])}</b><div>${num(v[i])} <span class="m">${unit}</span></div><div class="m">평년 ${b[i] ? num(b[i].mean) : '–'} · <span class="${cls(b[i] && v[i] != null ? v[i] / b[i].mean - 1 : null)}">${b[i] && v[i] != null ? pct(v[i] / b[i].mean - 1) : '–'}</span></div><div class="m">1년 전 ${num(ly[i])}</div>`});
+  } else {
+    seasonChart(box, {x, v, ylab: unit + (S.cp.ma > 1 ? ` · ${S.cp.ma}일 이동평균` : ''), legend: lg});
+  }
+  const devs = renderCPList();
+  cpGlobe.points(CPS.list.map(p => ({id: p.id, name: p.ko, lon: p.lon, lat: p.lat, pick: true, color: devColor(devs.get(p.id))})));
+  if (cpGlobe.target !== c.id) {
+    cpGlobe.target = c.id;
+    cpGlobe.flyTo({id: c.id, lon: c.lon, lat: c.lat}, 1, c.ko);
+    document.getElementById('cp-globe-cap').innerHTML = `<b>${c.ko}</b><span>${llText(c.lat, c.lon)}</span>`;
+  }
+}
+
+// ================= 한국 항만 =================
+const krSel = document.getElementById('kr-sel');
+const krPorts = KOR.ports.filter(p => p.wk_im);
+krSel.innerHTML = `<option value="KOR">한국 전체 (국가 합계)</option>` + krPorts.map(p => `<option value="${p.id}">${p.ko}</option>`).join('');
+krSel.onchange = () => { S.kr.id = krSel.value; renderKR(); };
+fillTypes(document.getElementById('kr-type'), 'kr');
+const krWeeks = KOR.weeks.map(parse);
+const M_KO = {pc: '입항', im: '수입', ex: '수출'};
+
+function renderKRList() {
+  const key = {pc: 'wk_pc', im: 'wk_im', ex: 'wk_ex'}[S.kr.metric];
+  const rows = krPorts.filter(p => d3.sum(p[key].slice(-52)) > 0).map(p => ({p, dev: weeklyDev(krWeeks, p[key])}));
+  const L = krWeeks.length;
+  document.getElementById('kr-list-note').textContent = `${iso(krWeeks[L - 4])} ~ ${iso(new Date(krWeeks[L - 1].getTime() + 6 * DAY))} (${M_KO[S.kr.metric]}, 전체 선종). 입항 선박 수가 많은 순.`;
+  const el = document.getElementById('kr-list');
+  el.innerHTML = rows.map(({p, dev}) => `<button class="it" data-id="${p.id}" aria-current="${p.id === S.kr.id}"><span class="n">${p.ko}</span>${spark(p[key], dev)}<span class="s ${cls(dev)}">${pct(dev)}</span></button>`).join('');
+  el.onclick = e => { const b = e.target.closest('.it'); if (!b) return; S.kr.id = b.dataset.id; krSel.value = S.kr.id; renderKR(); };
+  return new Map(rows.map(r => [r.p.id, r.dev]));
+}
+
+function krInfo(p) {
+  const el = document.getElementById('kr-info');
+  if (!p) { el.innerHTML = `<div class="sub">한국 전체</div><h2>국가 합계</h2><p class="note m">PortWatch 국가 일별 층(모든 한국 항만의 합). 항만을 고르면 그 항만의 정보가 여기에 나온다.</p>`; return; }
+  el.innerHTML = `<div class="sub">${p.name}${p.locode ? ' · ' + p.locode : ''}</div><h2>${p.ko}</h2>
+    <div class="kv" style="margin-top:10px">
+      <span class="k">전국 해상 수입 중 비중</span><span class="v">${p.sh_imp != null ? p.sh_imp.toFixed(1) + '%' : '–'}</span>
+      <span class="k">전국 해상 수출 중 비중</span><span class="v">${p.sh_exp != null ? p.sh_exp.toFixed(1) + '%' : '–'}</span>
+      <span class="k">입항 선박 수 (PortWatch 집계)</span><span class="v">${d3.format(',')(p.vessels)}</span>
+      <span class="k">주요 산업</span><span class="v" style="font-family:var(--sans);white-space:normal">${p.industry.join(', ') || '–'}</span>
+    </div>`;
+}
+
+async function renderKR() {
+  const box = document.getElementById('kr-box'), ld = box.querySelector('.loading');
+  let d, meta = null;
+  if (S.kr.id === 'KOR') d = KOR.total;
+  else { ld.classList.add('on'); d = await need('port:' + S.kr.id, `data/port/${S.kr.id}.js`); ld.classList.remove('on'); meta = KOR.ports.find(p => p.id === S.kr.id); }
+  krInfo(meta);
+  const grp = S.kr.metric, base = {pc: 'portcalls', im: 'import', ex: 'export'}[grp];
+  const key = S.kr.type === 'total' ? base : base + '_' + S.kr.type;
+  const raw = d[grp][key], x = axisDates(d.d0, raw.length);
+  const unit = grp === 'pc' ? '척/일' : '천 톤/일';
+  const v = rolling(raw, S.kr.ma), b = band(x, v), ly = lastYear(x, v);
+  const events = META.events.filter(e => e.kor).map(e => ({d: parse(e.d), label: e.ko}))
+    .concat(KOR.events.filter(e => S.kr.id === 'KOR' || e.ports.includes(S.kr.id)).map(e => ({d: parse(e.f), t: e.t ? parse(e.t) : null, label: '태풍 ' + e.name.replace(/-\d+$/, '')})));
+  document.getElementById('kr-kpis').innerHTML = kpiHTML(d.ko, `${TYPE_KO[S.kr.type]} · ${M_KO[grp]}`, x, raw, unit);
+  document.getElementById('kr-ev').innerHTML = events.map(e => `<div><span class="d">${iso(e.d)}</span>${e.label}</div>`).join('') || '<div class="note m">표시할 사건 없음</div>';
+  const lg = document.getElementById('kr-legend');
+  if (S.kr.view === 'trend') {
+    lg.innerHTML = `<span><i class="sw" style="background:var(--accent)"></i>${S.kr.ma > 1 ? S.kr.ma + '일 이동평균' : '일별'}</span><span><i class="sw band"></i>평년 범위(${BY.join('·')})</span><span><i class="sw" style="background:var(--warm)"></i>사건</span>`;
+    lineChart(box, {x, x0: rangeStart(x, S.kr.range), x1: x[x.length - 1], lines: [{v, color: 'var(--accent)'}], band: b, events, ylab: unit,
+      tip: i => `<b>${fDate(x[i])}</b><div>${num(v[i])} <span class="m">${unit}</span></div><div class="m">평년 ${b[i] ? num(b[i].mean) : '–'} · <span class="${cls(b[i] && v[i] != null ? v[i] / b[i].mean - 1 : null)}">${b[i] && v[i] != null ? pct(v[i] / b[i].mean - 1) : '–'}</span></div><div class="m">1년 전 ${num(ly[i])}</div>`});
+  } else {
+    seasonChart(box, {x, v, ylab: unit + (S.kr.ma > 1 ? ` · ${S.kr.ma}일 이동평균` : ''), legend: lg});
+  }
+  const devs = renderKRList();
+  krGlobe.points(KOR.ports.filter(p => p.lat != null).map(p => ({id: p.id, name: p.ko, lon: p.lon, lat: p.lat, pick: !!p.wk_im,
+    color: p.wk_im ? devColor(devs.get(p.id)) : '#4A5260'})));
+  if (krGlobe.target !== S.kr.id) {
+    const all = S.kr.id === 'KOR';
+    if (krGlobe.target === undefined) krGlobe.set({rot: cpGlobe.view().rot, k: 1});   // 처음 열 때: 해협 지구본이 보던 곳에서 한반도로 내려앉는다
+    krGlobe.target = S.kr.id;
+    krGlobe.flyTo(all ? {lon: 127.8, lat: 36.1} : {id: meta.id, lon: meta.lon, lat: meta.lat}, all ? 5.5 : 9, all ? '' : meta.ko, !all);
+    document.getElementById('kr-globe-cap').innerHTML = all
+      ? `<b>한국 전체</b><span>일별 자료 ${krPorts.length}곳 · 회색 점은 자료 없음</span>`
+      : `<b>${meta.ko}</b><span>${llText(meta.lat, meta.lon)}</span>`;
+  }
+  need('land50', 'data/land50.js').then(() => krGlobe.land('land50')).catch(() => {});
+}
+
+// ================= 세계 항만 지도 =================
+// 항만 2,065곳 × 주. 편차는 world.js에 10% 단위 글자로 실려 있다(A=-100% … K=0 … e=+200%, '.'=계산 안 함).
+// 육지는 base 캔버스에 확대·크기가 바뀔 때만 다시 그리고, 점은 주가 바뀔 때마다 덧그린다.
+const REGIONS = [['세계', null], ['동아시아', [100, 18, 150, 46]], ['동남아', [92, -11, 128, 22]], ['남아시아', [58, 0, 95, 27]],
+  ['중동', [30, 10, 62, 32]], ['유럽', [-12, 35, 32, 66]], ['아프리카', [-20, -36, 52, 37]], ['북미', [-128, 12, -58, 55]],
+  ['남미', [-82, -45, -34, 12]], ['오세아니아', [110, -47, 180, -5]]];
+const wmBox = document.getElementById('wm-box'), wmCv = document.getElementById('wm-canvas'), wmCtx = wmCv.getContext('2d');
+const wmBase = document.createElement('canvas'), wmBctx = wmBase.getContext('2d');
+const wmProj = d3.geoNaturalEarth1(), wmGrat = d3.geoGraticule10(), wmTip = wmBox.querySelector('.tip');
+const wmSlider = document.getElementById('wm-week');
+const devFill = d3.scaleLinear([-0.5, 0, 0.5], ['#E0715F', '#6B7382', '#5AB4FF']).clamp(true);
+let WD = null, wmXY = null, wmW = 0, wmH = 0, wmDpr = 1, wmT = d3.zoomIdentity, wmDirty = true, wmTimer = null, wmHover = null, wmRaf = 0;
+const wmLayer = () => S.wm.metric === 'vol' ? PW['world:vol'] : WD.pc;
+const wmUnit = () => S.wm.metric === 'vol' ? '천 톤/주' : '척/주';
+const wmDev = (p, i) => { const j = WD.alph.indexOf(wmLayer().dev[p][i]); return j < 0 ? null : (j - 10) / 10; };
+// +200%는 자료에 실린 상한이다(평년이 작은 항만은 비율이 크게 튄다). 잘린 값임을 드러낸다.
+const pctCap = d => d == null ? '–' : d >= 2 ? '+200%↑' : pct(d);
+const wmEnd = i => new Date(parse(WD.weeks[i]).getTime() + 6 * DAY);
+function wmPrep(L) {
+  if (L.order) return;
+  const s = L.size.map(v => v || 0), sorted = s.slice().sort(d3.ascending);
+  L.order = d3.range(s.length).sort((a, b) => s[b] - s[a]);     // 큰 점을 먼저 그려 작은 점이 위에 보이게
+  L.r = d3.scaleSqrt([0, d3.quantile(sorted, 0.995)], [1.4, 9]).clamp(true);
+  L.p75 = d3.quantile(sorted, 0.75);
+}
+const wmZoom = d3.zoom().scaleExtent([1, 24]).on('zoom', e => {
+  wmT = e.transform; wmDirty = true; wmRequest();
+  if (wmT.k > 2.5 && !PW.land50) need('land50', 'data/land50.js').then(() => { wmDirty = true; wmRequest(); }).catch(() => {});
+});
+d3.select(wmCv).call(wmZoom);
+function wmFit() {
+  const w = wmBox.clientWidth, h = wmBox.clientHeight;
+  if (w < 120 || h < 80 || !WD) return false;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (w !== wmW || h !== wmH || dpr !== wmDpr) {
+    wmW = w; wmH = h; wmDpr = dpr;
+    for (const c of [wmCv, wmBase]) { c.width = w * dpr; c.height = h * dpr; }
+    wmProj.fitExtent([[6, 6], [w - 6, h - 6]], {type: 'Sphere'});
+    wmXY = WD.ports.map(p => wmProj([p[5], p[4]]));
+    wmZoom.extent([[0, 0], [w, h]]).translateExtent([[0, 0], [w, h]]);
+    wmDirty = true;
+  }
+  return true;
+}
+function wmDrawBase() {
+  const k = wmT.k, c = wmBctx;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, wmBase.width, wmBase.height);
+  c.setTransform(wmDpr * k, 0, 0, wmDpr * k, wmDpr * wmT.x, wmDpr * wmT.y);
+  const path = d3.geoPath(wmProj, c);
+  c.beginPath(); path({type: 'Sphere'}); c.fillStyle = '#121821'; c.fill();
+  c.beginPath(); path(wmGrat); c.strokeStyle = 'rgba(143,152,168,.10)'; c.lineWidth = .6 / k; c.stroke();
+  const land = (k > 2.5 && landGeo('land50')) || landGeo('land110');
+  c.beginPath(); path(land); c.fillStyle = '#262F3C'; c.fill(); c.strokeStyle = '#3A4556'; c.lineWidth = .5 / k; c.stroke();
+  c.beginPath(); path({type: 'Sphere'}); c.strokeStyle = '#343C49'; c.lineWidth = 1 / k; c.stroke();
+  wmDirty = false;
+}
+function wmDraw() {
+  wmRaf = 0;
+  if (!wmFit()) return;
+  if (wmDirty) wmDrawBase();
+  const c = wmCtx, i = S.wm.week, L = wmLayer(), rk = Math.min(2.2, Math.sqrt(wmT.k));
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, wmCv.width, wmCv.height); c.drawImage(wmBase, 0, 0);
+  c.setTransform(wmDpr, 0, 0, wmDpr, 0, 0);
+  for (const p of L.order) {
+    const x = wmT.applyX(wmXY[p][0]), y = wmT.applyY(wmXY[p][1]);
+    if (x < -12 || y < -12 || x > wmW + 12 || y > wmH + 12) continue;
+    const d = wmDev(p, i);
+    c.beginPath(); c.arc(x, y, (d == null ? 1.1 : L.r(L.size[p] || 0)) * rk, 0, 2 * Math.PI);
+    c.fillStyle = d == null ? 'rgba(107,115,130,.45)' : devFill(d); c.globalAlpha = d == null ? 1 : .88; c.fill(); c.globalAlpha = 1;
+  }
+  for (const [p, strong] of [[wmHover, false], [S.wm.sel, true]]) {
+    if (p == null) continue;
+    const x = wmT.applyX(wmXY[p][0]), y = wmT.applyY(wmXY[p][1]), r = Math.max(6, L.r(L.size[p] || 0) * rk + 3);
+    c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.lineWidth = strong ? 2 : 1.3; c.strokeStyle = strong ? '#E6E9EF' : '#B4BCC9'; c.stroke();
+    if (strong) {
+      c.font = '600 12.5px "Instrument Sans","Malgun Gothic",sans-serif';
+      const t = WD.ports[p][1], tw = c.measureText(t).width, lx = x + r + 4 + tw > wmW - 4 ? x - r - 4 - tw : x + r + 4;
+      c.lineWidth = 3; c.strokeStyle = 'rgba(14,17,22,.9)'; c.strokeText(t, lx, y + 4); c.fillStyle = '#E6E9EF'; c.fillText(t, lx, y + 4);
+    }
+  }
+}
+function wmRequest() { if (!wmRaf) wmRaf = requestAnimationFrame(wmDraw); }
+function wmPick(ev) {
+  const r = wmCv.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+  let best = null, bd = 10;
+  for (let p = 0; p < wmXY.length; p++) {
+    const dd = Math.hypot(wmT.applyX(wmXY[p][0]) - mx, wmT.applyY(wmXY[p][1]) - my);
+    if (dd < bd) { bd = dd; best = p; }
+  }
+  return [best, mx, my];
+}
+wmCv.addEventListener('mousemove', ev => {
+  if (!WD || !wmXY) return;
+  const [p, mx, my] = wmPick(ev);
+  if (p !== wmHover) { wmHover = p; wmRequest(); }
+  if (p == null) { wmTip.style.display = 'none'; return; }
+  const P = WD.ports[p], d = wmDev(p, S.wm.week), L = wmLayer();
+  wmTip.innerHTML = `<b>${P[1]}</b> <span class="m">${P[2]}</span><div>4주 평년 대비 <span class="${cls(d)}">${d == null ? '규모 작아 계산 안 함' : pctCap(d)}</span></div><div class="m">최근 52주 평균 ${num(L.size[p])} ${wmUnit()}</div>`;
+  wmTip.style.display = 'block';
+  const tw = wmTip.offsetWidth, th = wmTip.offsetHeight;
+  wmTip.style.left = (mx + 14 + tw > wmW ? mx - 14 - tw : mx + 14) + 'px';
+  wmTip.style.top = Math.min(wmH - th - 4, Math.max(4, my - th / 2)) + 'px';
+});
+wmCv.addEventListener('mouseleave', () => { wmHover = null; wmTip.style.display = 'none'; wmRequest(); });
+wmCv.addEventListener('click', ev => { if (!WD || !wmXY) return; const [p] = wmPick(ev); if (p != null) { S.wm.sel = p; wmInfo(); wmLists(); wmRequest(); } });
+function wmFocus(p, kmin = 4) {
+  const [x, y] = wmXY[p], k = Math.max(wmT.k, kmin);
+  d3.select(wmCv).transition().duration(750).call(wmZoom.transform, d3.zoomIdentity.translate(wmW / 2 - k * x, wmH / 2 - k * y).scale(k));
+}
+document.getElementById('wm-regions').innerHTML = REGIONS.map(([n], k) => `<button data-k="${k}">${n}</button>`).join('');
+document.getElementById('wm-regions').onclick = e => {
+  const b = e.target.closest('button'); if (!b || !wmXY) return;
+  const box = REGIONS[+b.dataset.k][1];
+  if (!box) return d3.select(wmCv).transition().duration(750).call(wmZoom.transform, d3.zoomIdentity);
+  const [x0, y0] = wmProj([box[0], box[3]]), [x1, y1] = wmProj([box[2], box[1]]);
+  const k = Math.min(24, 0.92 * Math.min(wmW / (x1 - x0), wmH / (y1 - y0)));
+  d3.select(wmCv).transition().duration(750).call(wmZoom.transform, d3.zoomIdentity.translate(wmW / 2 - k * (x0 + x1) / 2, wmH / 2 - k * (y0 + y1) / 2).scale(k));
+};
+function wmKpis() {
+  const i = S.wm.week, wd = wmLayer().world[i];
+  let n = 0, dn = 0, up = 0;
+  for (let p = 0; p < WD.ports.length; p++) { const d = wmDev(p, i); if (d == null) continue; n++; if (d <= -0.1) dn++; else if (d >= 0.1) up++; }
+  document.getElementById('wm-kpis').innerHTML = `<div class="t">${S.wm.metric === 'pc' ? '입항 척수' : '물동량'}<small>4주 창 ${iso(parse(WD.weeks[Math.max(0, i - 3)]))} ~ ${iso(wmEnd(i))} · 평년(${BY.join('·')}) 대비</small></div>
+    <div class="kpi"><div class="k">세계 전체</div><div class="v ${cls(wd)}">${pct(wd)}</div></div>
+    <div class="kpi"><div class="k">10% 넘게 감소</div><div class="v">${d3.format(',')(dn)}<small> / ${d3.format(',')(n)}곳</small></div></div>
+    <div class="kpi"><div class="k">10% 넘게 증가</div><div class="v">${d3.format(',')(up)}<small> / ${d3.format(',')(n)}곳</small></div></div>`;
+  document.getElementById('wm-date').textContent = fDate(wmEnd(i));
+}
+function wmLists() {
+  const L = wmLayer(), i = S.wm.week, rows = [];
+  for (let p = 0; p < WD.ports.length; p++) { if ((L.size[p] || 0) < L.p75) continue; const d = wmDev(p, i); if (d != null) rows.push([p, d]); }
+  const size = p => L.size[p] || 0;
+  const item = ([p, d]) => `<button class="it" data-p="${p}" aria-current="${p === S.wm.sel}"><span class="n">${WD.ports[p][1]}<span class="m">${WD.ports[p][2]}</span></span><span class="s ${cls(d)}">${pctCap(d)}</span></button>`;
+  const down = rows.slice().sort((a, b) => a[1] - b[1] || size(b[0]) - size(a[0]));    // 같은 값이면 큰 항만을 위에
+  const up = rows.slice().sort((a, b) => b[1] - a[1] || size(b[0]) - size(a[0]));
+  document.getElementById('wm-down').innerHTML = down.slice(0, 10).map(item).join('');
+  document.getElementById('wm-up').innerHTML = up.slice(0, 10).map(item).join('');
+}
+['wm-down', 'wm-up'].forEach(id => document.getElementById(id).onclick = e => {
+  const b = e.target.closest('.it'); if (!b) return;
+  S.wm.sel = +b.dataset.p; wmFocus(S.wm.sel); wmInfo(); wmLists(); wmRequest();
+});
+function wmInfo() {
+  const el = document.getElementById('wm-info'), p = S.wm.sel;
+  if (p == null) { el.innerHTML = `<div class="sub">항만</div><h2>지도에서 항만을 고르세요</h2><p class="note m" style="margin-top:6px">점을 누르면 그 항만의 평년 대비 추이가 여기에 나온다. 아래 목록의 항만을 눌러도 된다.</p>`; return; }
+  const P = WD.ports[p], L = wmLayer(), i = S.wm.week, d = wmDev(p, i);
+  const kr = P[3] === 'KOR' && KOR.ports.some(q => q.id === P[0] && q.wk_im);
+  el.innerHTML = `<div class="sub">${P[2]} · ${P[3]}</div><h2>${P[1]}</h2>
+    <div class="kv" style="margin-top:8px"><span class="k">4주 평년 대비 (${iso(wmEnd(i))}까지)</span><span class="v ${cls(d)}">${pctCap(d)}</span>
+      <span class="k">최근 52주 평균</span><span class="v">${num(L.size[p])} <span class="dim">${wmUnit()}</span></span></div>
+    <div class="fig mini" id="wm-mini"><svg></svg><div class="tip"></div></div>
+    ${kr ? '<button class="linkbtn" id="wm-tokr">한국 항만 탭에서 자세히 보기 →</button>' : ''}`;
+  const x = WD.weeks.map(parse), v = x.map((_, k) => wmDev(p, k));
+  lineChart(document.getElementById('wm-mini'), {x, x0: x[0], x1: x[x.length - 1], compact: true, yfmt: d3.format('+.0%'),
+    lines: [{v, color: 'var(--accent)', w: 1.2}], events: [{d: x[i]}], tip: k => `<b>${iso(wmEnd(k))}까지 4주</b><div>${pct(v[k])}</div>`});
+  const b = document.getElementById('wm-tokr');
+  if (b) b.onclick = () => { S.kr.id = P[0]; krSel.value = P[0]; document.querySelector('.tab[data-view=kr]').click(); };
+}
+function wmUpdate() { wmKpis(); wmLists(); if (S.wm.sel != null && !wmTimer) wmInfo(); wmRequest(); }
+wmSlider.oninput = () => { S.wm.week = +wmSlider.value; wmUpdate(); };
+function wmStop() { if (wmTimer) { wmTimer.stop(); wmTimer = null; if (S.wm.sel != null) wmInfo(); } document.getElementById('wm-playicon').textContent = '▶'; }
+function wmPlay() {
+  if (S.wm.week >= WD.weeks.length - 1) S.wm.week = 0;
+  document.getElementById('wm-playicon').textContent = '❚❚';
+  wmTimer = d3.interval(() => {
+    if (S.wm.week >= WD.weeks.length - 1) return wmStop();
+    S.wm.week++; wmSlider.value = S.wm.week; wmUpdate();
+  }, 1000 / S.wm.speed);
+}
+document.getElementById('wm-play').onclick = () => { if (!WD) return; wmTimer ? wmStop() : wmPlay(); };
+function wmEvents() {
+  const el = document.getElementById('wm-ev');
+  el.innerHTML = META.events.map((e, k) => `<button class="evbtn" data-k="${k}"><span class="d">${e.d}</span>${e.ko}</button>`).join('');
+  el.onclick = e => {
+    const b = e.target.closest('.evbtn'); if (!b) return;
+    const t = parse(META.events[+b.dataset.k].d).getTime() + 21 * DAY;   // 사건 뒤 3주가 4주 창에 들도록
+    S.wm.week = Math.min(WD.weeks.length - 1, d3.bisectCenter(WD.weeks.map(w => parse(w).getTime()), t));
+    wmSlider.value = S.wm.week; wmUpdate(); if (S.wm.sel != null) wmInfo();
+  };
+}
+async function renderWM() {
+  const ld = wmBox.querySelector('.loading');
+  if (!WD) {
+    ld.classList.add('on'); WD = await need('world', 'data/world.js'); ld.classList.remove('on');
+    wmSlider.max = WD.weeks.length - 1;
+    if (S.wm.week == null) S.wm.week = WD.weeks.length - 1;
+    wmSlider.value = S.wm.week; wmEvents();
+  }
+  if (S.wm.metric === 'vol' && !PW['world:vol']) { ld.classList.add('on'); await need('world:vol', 'data/world_vol.js'); ld.classList.remove('on'); }
+  wmPrep(wmLayer());
+  wmFit(); wmDirty = true;
+  wmUpdate(); wmInfo();
+  if (wmTimer) { wmStop(); wmPlay(); }
+}
+
+// ================= 국가 비교 =================
+const ctSel = document.getElementById('ct-sel'), ctCmp = document.getElementById('ct-cmp');
+const CT_UNIT = {pc: '척/주', im: '천 톤/주', ex: '천 톤/주'}, CT_KO = {pc: '입항', im: '수입', ex: '수출'};
+let CT = null;
+function bandW(x, v) {   // 주 단위 평년 범위: 기준연도마다 같은 달·일에 가장 가까운 주(±4일)
+  const t = x.map(d => d.getTime());
+  return x.map(d => {
+    const a = [];
+    for (const y of BY) {
+      const tg = Date.UTC(y, d.getUTCMonth(), d.getUTCDate()), j = d3.bisectCenter(t, tg);
+      if (Math.abs(t[j] - tg) <= 4 * DAY && v[j] != null) a.push(v[j]);
+    }
+    return a.length >= 2 ? {lo: d3.min(a), hi: d3.max(a), mean: d3.mean(a)} : null;
+  });
+}
+async function ctInit() {
+  CT = await need('countries', 'data/countries.js');
+  const byKo = (a, b) => d3.ascending(a.ko, b.ko);
+  const regs = CT.list.filter(c => c.agg).sort((a, b) => a.id === 'WLD' ? -1 : b.id === 'WLD' ? 1 : byKo(a, b));
+  const cs = CT.list.filter(c => !c.agg).sort(byKo);
+  const opt = c => `<option value="${c.id}">${c.ko}${c.ko === c.name ? '' : ' · ' + c.name}</option>`;
+  const opts = `<optgroup label="권역">${regs.map(opt).join('')}</optgroup><optgroup label="나라">${cs.map(opt).join('')}</optgroup>`;
+  ctSel.innerHTML = opts; ctSel.value = S.ct.id;
+  ctCmp.innerHTML = '<option value="">함께 볼 나라 없음</option>' + opts; ctCmp.value = S.ct.cmp;
+  ctSel.onchange = () => { S.ct.id = ctSel.value; renderCT(); };
+  ctCmp.onchange = () => { S.ct.cmp = ctCmp.value; renderCT(); };
+  document.getElementById('ct-small').onchange = e => { S.ct.small = e.target.checked; ctList(); };
+  document.getElementById('ct-list').onclick = e => { const b = e.target.closest('.it'); if (!b) return; S.ct.id = b.dataset.id; ctSel.value = S.ct.id; renderCT(); };
+}
+function ctList() {
+  const m = S.ct.metric, L = CT.weeks.length;
+  const rows = CT.list.filter(c => (S.ct.group === 'r') === c.agg && (c.agg || S.ct.small || (c.pc_day || 0) >= 5))
+    .sort((a, b) => d3.ascending(a.dev[m] ?? 9, b.dev[m] ?? 9));
+  document.getElementById('ct-rank-note').textContent = `${iso(parse(CT.weeks[L - 4]))} ~ ${iso(new Date(parse(CT.weeks[L - 1]).getTime() + 6 * DAY))} · ${CT_KO[m]} · ${rows.length}곳. 선은 최근 2년 주간 값.`;
+  document.getElementById('ct-list').innerHTML = rows.map(c => `<button class="it" data-id="${c.id}" aria-current="${c.id === S.ct.id}"><span class="n">${c.ko}</span>${spark(c.spark[m], c.dev[m])}<span class="s ${cls(c.dev[m])}">${pct(c.dev[m])}</span></button>`).join('');
+}
+async function renderCT() {
+  const box = document.getElementById('ct-box'), ld = box.querySelector('.loading');
+  ld.classList.add('on');
+  if (!CT) await ctInit();
+  const d = await need('country:' + S.ct.id, `data/country/${S.ct.id}.js`);
+  const c2 = S.ct.view === 'dev' && S.ct.cmp && S.ct.cmp !== S.ct.id ? await need('country:' + S.ct.cmp, `data/country/${S.ct.cmp}.js`) : null;
+  ld.classList.remove('on');
+  const m = S.ct.metric, x = CT.weeks.map(parse), n = x.length, raw = d[m], unit = CT_UNIT[m];
+  const v = rolling(raw, 4), b = bandW(x, v), dv = d.dev[m];
+  const s4 = d3.sum(raw.slice(-4)), ly4 = d3.sum(raw.slice(-56, -52)), yoy = ly4 ? s4 / ly4 - 1 : null;
+  let ti = d.tn.months.length - 1; while (ti > 0 && d.tn.q[ti] == null) ti--;
+  const tq = d.tn.q[ti], tql = ti >= 12 ? d.tn.q[ti - 12] : null;
+  document.getElementById('ct-kpis').innerHTML = `<div class="t">${d.ko}<small>${d.name} · ${CT_KO[m]}</small></div>
+    <div class="kpi"><div class="k">최근 4주 평균</div><div class="v">${num(s4 / 4)} <small>${unit}</small></div></div>
+    <div class="kpi"><div class="k">평년 대비</div><div class="v ${cls(dv[n - 1])}">${pct(dv[n - 1])}</div></div>
+    <div class="kpi"><div class="k">1년 전 대비</div><div class="v ${cls(yoy)}">${pct(yoy)}</div></div>
+    <div class="kpi"><div class="k">무역 물량 지수</div><div class="v">${tq == null ? '–' : num(tq)} <small>${tq == null ? '' : d.tn.months[ti] + (tql ? ' · 1년 전 ' + pct(tq / tql - 1) : '')}</small></div></div>`;
+  const events = META.events.filter(e => e.cps === '*' || (S.ct.id === 'KOR' && e.kor)).map(e => ({d: parse(e.d), label: e.ko}));
+  const x0 = rangeStart(x, S.ct.range), x1 = x[n - 1], lg = document.getElementById('ct-legend');
+  if (S.ct.view === 'lvl') {
+    lg.innerHTML = `<span><i class="sw" style="background:var(--accent)"></i>4주 이동평균</span><span><i class="sw band"></i>평년 범위(${BY.join('·')})</span>`;
+    lineChart(box, {x, x0, x1, lines: [{v, color: 'var(--accent)'}], band: b, events, ylab: unit,
+      tip: i => `<b>${iso(x[i])} 주</b><div>${num(v[i])} <span class="m">${unit}</span></div><div class="m">평년 ${b[i] ? num(b[i].mean) : '–'} · 1년 전 ${num(v[i - 52])}</div>`});
+  } else {
+    lg.innerHTML = `<span><i class="sw" style="background:var(--accent)"></i>${d.ko}</span>` + (c2 ? `<span><i class="sw" style="background:var(--warm)"></i>${c2.ko}</span>` : '') + '<span class="m">4주 창 합, 평년 대비</span>';
+    const lines = [{v: dv, color: 'var(--accent)'}]; if (c2) lines.push({v: c2.dev[m], color: 'var(--warm)'});
+    lineChart(box, {x, x0, x1, lines, events, yfmt: d3.format('+.0%'), ylab: '평년 대비',
+      tip: i => `<b>${iso(new Date(x[i].getTime() + 6 * DAY))}까지 4주</b><div>${d.ko} <span class="m">${pct(dv[i])}</span></div>` + (c2 ? `<div>${c2.ko} <span class="m">${pct(c2.dev[m][i])}</span></div>` : '')});
+  }
+  const tb = document.getElementById('ct-tn'), tx = d.tn.months.map(s => parse(s + '-01'));
+  if (d.tn.q.some(q => q != null)) {
+    lineChart(tb, {x: tx, x0: tx[0], x1: tx[tx.length - 1], zero: false, yfmt: d3.format('.0f'), ylab: '2024년 = 100',
+      lines: [{v: d.tn.v, color: 'var(--accent)'}, {v: d.tn.q, color: 'var(--warm)'}],
+      tip: i => `<b>${d.tn.months[i]}</b><div>금액 지수 <span class="m">${num(d.tn.v[i])}</span></div><div>물량 지수 <span class="m">${num(d.tn.q[i])}</span></div>`});
+  } else {
+    d3.select(tb.querySelector('svg')).selectAll('*').remove();
+    d3.select(tb.querySelector('svg')).append('text').attr('x', 16).attr('y', 28).attr('class', 'ylab').text('이 개체는 월간 무역 지수가 없다');
+  }
+  ctList();
+}
+
+// ================= 지구본 인스턴스 =================
+const cpGlobe = Globe(document.getElementById('cp-globe'), id => { S.cp.id = id; cpSel.value = id; renderCP(); });
+const krGlobe = Globe(document.getElementById('kr-globe'), id => { S.kr.id = id; krSel.value = id; renderKR(); });
+
+// ================= 호르무즈 × 한국 =================
+const SHOCK = '2026-03-01', PRE = ['2026-02-01', '2026-02-27'];
+let storyReady = null;
+async function renderStory() {
+  const h = await need('cp:chokepoint6', 'data/cp/chokepoint6.js');
+  const hx = axisDates(h.d0, h.n.n_total.length), hEnd = iso(hx[hx.length - 1]);
+  const nT = rolling(h.n.n_total, 7), nK = rolling(h.n.n_tanker, 7), bT = band(hx, nT);
+  const preN = meanRange(hx, h.n.n_total, ...PRE), postN = meanRange(hx, h.n.n_total, SHOCK, hEnd);
+  const preC = meanRange(hx, h.cap.capacity_tanker, ...PRE), postC = meanRange(hx, h.cap.capacity_tanker, SHOCK, hEnd);
+  const last7 = d3.mean(h.n.n_total.slice(-7));
+
+  const k = KOR.total, kx = axisDates(k.d0, k.im.import_tanker.length), kEnd = iso(kx[kx.length - 1]);
+  const kt = rolling(k.im.import_tanker, 28), kly = lastYear(kx, kt);
+  // 월평균 탱커 수입의 1년 전 같은 달 대비 (국가 층, 다 찬 달만)
+  const P = KOR.peers, PM = P.months;
+  const yoy = tk => PM.map((m, i) => { const j = PM.indexOf((+m.slice(0, 4) - 1) + m.slice(4)); return j >= 0 && tk[i] != null && tk[j] ? tk[i] / tk[j] - 1 : null; });
+  const R = Object.fromEntries(Object.entries(P.series).map(([c, s]) => [c, yoy(s.tk)]));
+  const post = PM.map((_, i) => i).filter(i => PM[i] >= SHOCK.slice(0, 7) && R.KOR[i] != null);
+  const kr = R.KOR, mKo = i => `${+PM[i].slice(5)}월`;
+  const iMar = post[0], iLast = post[post.length - 1];
+  const iTr = post.reduce((a, i) => (a == null || kr[i] < kr[a] ? i : a), null);
+  const after = post.filter(i => i > iTr);
+  const avgR = (c, idx) => { const a = idx.map(i => R[c][i]).filter(v => v != null); return a.length ? d3.mean(a) : null; };
+  const shiftY = (s, n) => (+s.slice(0, 4) + n) + s.slice(4);
+  const a0 = after.length ? PM[after[0]] + '-01' : kEnd;
+  const callsNow = meanRange(kx, k.pc.portcalls_tanker, a0, kEnd), callsLy = meanRange(kx, k.pc.portcalls_tanker, shiftY(a0, -1), shiftY(kEnd, -1));
+  const dbNow = meanRange(kx, k.im.import_dry_bulk, a0, kEnd), dbLy = meanRange(kx, k.im.import_dry_bulk, shiftY(a0, -1), shiftY(kEnd, -1));
+  const dbCh = dbNow / dbLy - 1;
+
+  document.getElementById('st-lead').innerHTML = `2026년 2월 28일 미국·이스라엘의 이란 공습 이후 호르무즈 해협의 선박 통과가 거의 멈췄다. PortWatch의 AIS 추정으로 해협 통과는 2월 하루 평균 <b>${num(preN)}척</b>에서 3월 1일 이후 <b>${num(postN)}척</b>으로 줄었다. 한국은 원유와 LNG의 상당 부분을 페르시아만에서 들여온다. 이 해협의 충격이 한국 항만의 탱커 수입에 어떻게 나타나는지를 PortWatch 자료로 따라가 본다.`;
+  document.getElementById('st-big').innerHTML = `
+    <div class="c"><div class="k">호르무즈 통과 척수</div><div class="v">${num(preN)} → ${num(postN)}</div><div class="s">하루 평균, 2026년 2월 → 3월 1일~${hEnd.slice(5).replace('-', '/')} (<span class="dn">${pct(postN / preN - 1)}</span>)</div></div>
+    <div class="c"><div class="k">호르무즈 탱커 통과량</div><div class="v">${num(preC)} → ${num(postC)}</div><div class="s">천 톤/일, 같은 기간 (<span class="dn">${pct(postC / preC - 1)}</span>)</div></div>
+    <div class="c"><div class="k">한국 탱커 수입 · ${mKo(iTr)} 저점</div><div class="v ${cls(kr[iTr])}">${pct(kr[iTr])}</div><div class="s">1년 전 같은 달 대비, 월평균 ${num(P.series.KOR.tk[iTr])}천 톤/일 (일본 ${pct(R.JPN[iTr])}, 중국 ${pct(R.CHN[iTr])})</div></div>
+    <div class="c"><div class="k">한국 탱커 수입 · 최근 ${mKo(iLast)}</div><div class="v ${cls(kr[iLast])}">${pct(kr[iLast])}</div><div class="s">1년 전 같은 달 대비, 월평균 ${num(P.series.KOR.tk[iLast])}천 톤/일</div></div>`;
+  const preNK = meanRange(hx, h.n.n_tanker, ...PRE), postNK = meanRange(hx, h.n.n_tanker, SHOCK, hEnd);
+  let li = nT.length - 1; while (li > 0 && (nT[li] == null || !bT[li])) li--;
+  const chN = postN / preN - 1, chNK = postNK / preNK - 1;
+  document.getElementById('st-p1').innerHTML = `같은 기간 탱커는 하루 ${num(preNK)}척에서 ${num(postNK)}척으로 <b class="${cls(chNK)}">${pct(chNK)}</b>, 탱커가 아닌 화물선까지 합한 전체는 <b class="${cls(chN)}">${pct(chN)}</b> 달라졌다. 최근 7일 평균은 하루 ${num(nT[li])}척으로 평년(${BY.join('·')}년 같은 날짜) 평균 ${num(bT[li].mean)}척의 ${Math.round(nT[li] / bT[li].mean * 100)}% 수준이다. 통과가 멈춘 뒤에도 0이 아닌 척수가 잡히는 것은 해협 안쪽 항만 사이의 운항이나 AIS 신호를 켜 둔 일부 선박 때문일 수 있다.`;
+  const nUp = after.filter(i => kr[i] > 0).length;
+  document.getElementById('st-p2').innerHTML =
+    `해협 통과가 멈춘 ${mKo(iMar)}에 한국의 탱커 수입은 1년 전 같은 달보다 ${pct(kr[iMar])}였다. 페르시아만에서 한국까지 탱커로 약 3주가 걸려 충격은 늦게 도착한다. ` +
+    (iTr !== iMar ? `${mKo(iTr)}에 <b class="${cls(kr[iTr])}">${pct(kr[iTr])}</b>로 저점을 찍었다. ` : '') +
+    (!after.length ? '' : nUp > after.length / 2
+      ? `그 뒤로는 반등해 ${after.map(i => `${mKo(i)} ${pct(kr[i])}`).join(', ')}로 1년 전보다 많은 달이 더 많다. 탱커 입항 척수도 ${mKo(after[0])} 이후 하루 평균 ${num(callsNow)}척으로 1년 전 같은 기간(${num(callsLy)}척)보다 ${pct(callsNow / callsLy - 1)}이다. 해협이 거의 닫혀 있는 동안의 반등이므로 페르시아만 밖에서 들여온 물량이 늘었을 가능성이 있다.`
+      : `그 뒤로도 ${after.map(i => `${mKo(i)} ${pct(kr[i])}`).join(', ')}로 대체로 1년 전 수준을 밑돈다.`);
+  const peersTr = ['JPN', 'CHN', 'TWN', 'IND'].filter(c => R[c][iTr] != null && R[c][iTr] < -0.1).length;
+  document.getElementById('st-p3b').innerHTML =
+    `${mKo(iTr)}에 일본은 ${pct(R.JPN[iTr])}, 중국은 ${pct(R.CHN[iTr])}, 대만은 ${pct(R.TWN[iTr])}, 인도는 ${pct(R.IND[iTr])}였다. ` +
+    (peersTr >= 2 ? `저점이 여러 나라에 함께 나타나 해협 봉쇄의 영향으로 읽힌다. ` : `이웃 나라의 같은 달 변화는 한국과 달라 한국의 저점을 해협 봉쇄만으로 설명하기는 어렵다. `) +
+    (after.length ? `그 뒤(${mKo(after[0])}~${mKo(iLast)}) 평균은 한국 ${pct(avgR('KOR', after))}, 일본 ${pct(avgR('JPN', after))}, 중국 ${pct(avgR('CHN', after))}, 대만 ${pct(avgR('TWN', after))}, 인도 ${pct(avgR('IND', after))}로 나라마다 갈린다. ` : '') +
+    (after.length && dbCh > 0.2 ? `다만 한국의 반등은 조심해서 읽어야 한다. 같은 기간 한국의 건화물(벌크) 수입도 1년 전보다 ${pct(dbCh)} 많아, 도입선 전환이나 비축 같은 실제 변화 외에 한국 항만 AIS 자료(흘수 입력 등)의 변화가 섞였을 가능성을 배제할 수 없다.` : '');
+  const st = {hx, nT, nK, bT, kx, kt, kly, R, PM, iTr};
+  const noDaily = KOR.ports.filter(p => !p.wk_imt).map(p => p.ko);
+  const smPorts = KOR.ports.filter(p => p.wk_imt).map(p => ({p, s: d3.sum(p.wk_imt.slice(-104, -52))})).sort((a, b) => b.s - a.s).slice(0, 6).map(a => a.p);
+  st.sm = smPorts;
+  document.getElementById('st-p3').innerHTML = `탱커 수입이 많은 여섯 항만(${smPorts.map(p => p.ko).join(', ')})을 1년 전과 나란히 놓았다(2024년 9월~2025년 8월 탱커 수입 기준). 항만마다 들여오는 품목과 도입선이 달라 봉쇄 이후의 흐름도 다르게 나타날 수 있다.` +
+    (noDaily.length ? ` 일별 항만 자료가 없는 ${noDaily.join('·')}은 여기에 없다.` : '');
+  document.getElementById('st-sm').innerHTML = smPorts.map(p => `<div class="cell"><div class="h">${p.ko}<span>천 톤/주</span></div><div class="fig" data-id="${p.id}"><svg></svg><div class="tip"></div></div></div>`).join('');
+  return st;
+}
+function drawStory(st) {
+  const e0 = [{d: parse('2026-02-28'), label: '2/28 이란 공습'}];
+  lineChart(document.getElementById('st-f1'), {x: st.hx, x0: parse('2025-09-01'), x1: st.hx[st.hx.length - 1], band: st.bT, events: e0, ylab: '척/일',
+    lines: [{v: st.nT, color: 'var(--accent)'}, {v: st.nK, color: 'var(--warm)'}],
+    tip: i => `<b>${fDate(st.hx[i])}</b><div>전체 <span class="m">${num(st.nT[i])}</span></div><div>탱커 <span class="m">${num(st.nK[i])}</span></div><div class="m">평년 ${st.bT[i] ? num(st.bT[i].mean) : '–'}</div>`});
+  lineChart(document.getElementById('st-f2'), {x: st.kx, x0: parse('2025-06-01'), x1: st.kx[st.kx.length - 1], ylab: '천 톤/일',
+    events: [{d: parse('2026-02-28'), label: '2/28 이란 공습'}],
+    lines: [{v: st.kly, color: '#6B7382', dash: '4 3', w: 1.4}, {v: st.kt, color: 'var(--accent)'}],
+    tip: i => `<b>${fDate(st.kx[i])}</b><div>탱커 수입 <span class="m">${num(st.kt[i])}</span></div><div class="m">1년 전 ${num(st.kly[i])}</div>`});
+  monthChart(document.getElementById('st-f3'), {months: st.PM, from: '2025-07', shock: SHOCK.slice(0, 7), series: [
+    {c: 'CHN', ko: '중국', v: st.R.CHN, color: '#C95A4B'}, {c: 'JPN', ko: '일본', v: st.R.JPN, color: '#8F62D8'},
+    {c: 'TWN', ko: '대만', v: st.R.TWN, color: '#1F9C90'}, {c: 'IND', ko: '인도', v: st.R.IND, color: '#B8862A'},
+    {c: 'KOR', ko: '한국', v: st.R.KOR, color: 'var(--accent)', w: 2.8}]});
+  const wx = krWeeks;
+  document.querySelectorAll('#st-sm .fig').forEach(f => {
+    const p = KOR.ports.find(q => q.id === f.dataset.id);
+    const ly = wx.map((w, i) => { const t = w.getTime() - 364 * DAY; const j = d3.bisectCenter(wx.map(a => a.getTime()), t); return Math.abs(wx[j] - t) < DAY ? p.wk_imt[j] : null; });
+    lineChart(f, {x: wx, x0: parse('2025-06-01'), x1: wx[wx.length - 1], compact: true, events: [{d: parse(SHOCK)}],
+      lines: [{v: ly, color: '#6B7382', dash: '3 3', w: 1.2}, {v: p.wk_imt, color: 'var(--accent)', w: 1.6}],
+      tip: i => `<b>${iso(wx[i])} 주</b><div>${num(p.wk_imt[i])} <span class="m">천 톤</span></div><div class="m">1년 전 ${num(ly[i])}</div>`});
+  });
+}
+
+// ================= 정보 =================
+// 규모·범위는 글에 박아 넣지 않고 자료에서 읽는다(PortWatch가 범위를 바꾸면 달라진다).
+{
+  const txt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  const n = d3.format(',');
+  txt('ab-vintage', META.fetched_at || META.vintage);
+  txt('ab-edit', META.data_last_edit || '–');
+  txt('ab-cp', META.cp_d1);
+  txt('ab-pt', META.pt_d1);
+  txt('ab-n-port', META.n_ports ? n(META.n_ports) + '곳' : '–');
+  txt('ab-n-cp', n(META.n_chokepoints || CPS.list.length) + '곳');
+  txt('ab-n-ct', META.n_countries ? n(META.n_countries) + '개' : '–');
+  txt('ab-n-wk', META.n_weeks ? n(META.n_weeks) + '주' : '–');
+  document.querySelectorAll('.n-port').forEach(e => e.textContent = META.n_ports ? n(META.n_ports) : '–');
+  document.querySelectorAll('.n-cp').forEach(e => e.textContent = n(META.n_chokepoints || CPS.list.length));
+  document.querySelectorAll('.n-ct').forEach(e => e.textContent = META.n_countries ? n(META.n_countries) : '–');
+  document.querySelectorAll('.n-wk').forEach(e => e.textContent = META.n_weeks ? n(META.n_weeks) : '–');
+  // 일별 항만 자료가 있는 한국 항만 수
+  const withD = KOR.ports.filter(p => p.wk_im), noD = KOR.ports.filter(p => !p.wk_im);
+  txt('ab-cov', noD.length
+    ? `PortWatch의 일별 항만 층에는 한국 항만 ${KOR.ports.length}곳 중 ${withD.length}곳이 있고, 나머지 ${noD.length}곳(${noD.map(p => p.ko).join('·')})은 “한국 전체”(국가 합계)에만 들어간다.`
+    : `한국 항만 ${KOR.ports.length}곳 모두 PortWatch 일별 항만 자료가 있어, 고를 수 있는 곳과 국가 합계의 범위가 같다.`);
+}
+
+// ================= 탭·크기 =================
+async function renderTab() {
+  if (S.tab !== 'wm') wmStop();
+  if (S.tab === 'wm') renderWM();
+  else if (S.tab === 'cp') renderCP();
+  else if (S.tab === 'ct') renderCT();
+  else if (S.tab === 'kr') renderKR();
+  else if (S.tab === 'story') { storyReady = storyReady || renderStory(); drawStory(await storyReady); }
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'view-' + t.dataset.view));
+  S.tab = t.dataset.view; renderTab();
+}));
+// 차트 영역의 크기가 바뀌면 다시 그린다. 창 크기 변경뿐 아니라, 처음 그릴 때 영역이 0이었다가
+// 나중에 커지는 경우(창이 늦게 펼쳐지거나 틀 안에 늦게 배치될 때)도 잡는다. 스토리 그림은 st-f1과 너비가 같다.
+let rz; const rerender = () => { clearTimeout(rz); rz = setTimeout(renderTab, 150); };
+const BOXES = ['wm-box', 'cp-box', 'ct-box', 'kr-box', 'st-f1'].map(id => document.getElementById(id));
+const lastSize = new Map(BOXES.map(b => [b, [b.clientWidth, b.clientHeight]]));
+if ('ResizeObserver' in window) {
+  const ro = new ResizeObserver(entries => {
+    let changed = false;
+    for (const e of entries) {
+      const w = Math.round(e.contentRect.width), h = Math.round(e.contentRect.height), p = lastSize.get(e.target);
+      if (Math.abs(p[0] - w) > 1 || Math.abs(p[1] - h) > 1) { lastSize.set(e.target, [w, h]); if (w > 0 && h > 0) changed = true; }
+    }
+    if (changed) rerender();
+  });
+  BOXES.forEach(b => ro.observe(b));
+} else {
+  window.addEventListener('resize', rerender);
+}
+renderTab();
+})();
+</script>
